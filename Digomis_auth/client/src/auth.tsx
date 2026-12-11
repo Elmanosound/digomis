@@ -63,14 +63,17 @@ export function useAuth() {
 
 /**
  * Renvoie l'URL de retour (?redirect=…) seulement si elle pointe vers une appli
- * Digomis autorisée, pour éviter de servir de redirection ouverte.
+ * Digomis : même machine que le portail (autre port), ou origine listée dans
+ * ALLOWED_ORIGINS. Évite de servir de redirection ouverte.
  */
 export function safeRedirect(search: string, allowed: string[]): string | null {
   const target = new URLSearchParams(search).get('redirect');
   if (!target) return null;
   try {
     const url = new URL(target);
-    return allowed.includes(url.origin) ? url.toString() : null;
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    const sameHost = url.hostname === window.location.hostname;
+    return sameHost || allowed.includes(url.origin) ? url.toString() : null;
   } catch {
     return null;
   }

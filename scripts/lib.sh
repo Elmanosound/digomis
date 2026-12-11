@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Fonctions communes aux scripts Digomis (installation, mise à jour, sauvegarde).
+# shellcheck disable=SC2034
+
+RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; BOLD='\033[1m'; NC='\033[0m'
+log()    { echo -e "${GREEN}  [✓]${NC} $*"; }
+warn()   { echo -e "${YELLOW}  [!]${NC} $*"; }
+error()  { echo -e "${RED}  [✗]${NC} $*" >&2; exit 1; }
+step()   { echo -e "\n${BLUE}${BOLD}──▶${NC}${BOLD} $*${NC}"; }
+banner() { echo -e "\n${BLUE}${BOLD}$*${NC}"; }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALL_DIR="$(dirname "$SCRIPT_DIR")"
+CONF_FILE="$INSTALL_DIR/digomis.conf"
+
+# Applications serveur : dossier | service systemd | port | base de données
+APPS=(
+  "Digomis_auth|digomis-auth|4000|digomis_auth"
+  "Digomis_videoclub|digomis-videoclub|4100|digomis_videoclub"
+)
+
+require_root() {
+  [[ $EUID -eq 0 ]] || error "Lancez ce script avec sudo : sudo bash $0"
+}
+
+# Utilisateur propriétaire des fichiers et qui fait tourner les services.
+detect_app_user() {
+  APP_USER="${SUDO_USER:-$(stat -c '%U' "$INSTALL_DIR")}"
+  [[ "$APP_USER" == "root" ]] && APP_USER="$(stat -c '%U' "$INSTALL_DIR")"
+  APP_HOME="$(getent passwd "$APP_USER" | cut -d: -f6)"
+}
+
+load_conf() {
+  [[ -f "$CONF_FILE" ]] || error "Configuration introuvable : $CONF_FILE"
+  set -a
+  # shellcheck disable=SC1090
+  source <(grep -vE '^\s*#|^\s*$' "$CONF_FILE" | sed 's/\r$//')
+  set +a
+  MEDIA_ROOTS="${MEDIA_ROOTS:-/mnt,/media,/srv,/home}"
+  TMDB_LANGUAGE="${TMDB_LANGUAGE:-fr-FR}"
+  SCAN_INTERVAL_HOURS="${SCAN_INTERVAL_HOURS:-6}"
+  REGISTRATION="${REGISTRATION:-first-user}"
+  INSTALL_DESKTOP="${INSTALL_DESKTOP:-yes}"
+  DESKTOP_AUTOSTART="${DESKTOP_AUTOSTART:-no}"
+  BACKUP_DIR="${BACKUP_DIR:-$INSTALL_DIR/backups}"
+  BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
+  OPEN_FIREWALL="${OPEN_FIREWALL:-yes}"
+}
+
+# Remplace (ou ajoute) KEY=valeur dans digomis.conf.
+set_conf() {
+  local key="$1" value="$2"
+  if grep -qE "^${key}=" "$CONF_FILE"; then
+    sed -i "s|^${key}=.*|${key}=${value}|" "$CONF_FILE"
+  else
+    echo "${key}=${value}" >> "$CONF_FILE"
+  fi
+}
+
+# Lit une variable d'un fichier .env existant (pour conserver un secret).
+env_get() {
+  [[ -f "$1" ]] && grep -E "^$2=" "$1" | tail -1 | cut -d= -f2- || true
+}
+
+# Lance une commande en tant qu'utilisateur applicatif, hors mode production
+# (le build a besoin des devDependencies).
+as_user() {
+  sudo -u "$APP_USER" -H env -u NODE_ENV PATH="$PATH" "$@"
+}
+
+wait_health() {
+  local port="$1" name="$2"
+  for _ in $(seq 1 30); do
+    if curl -sf "http://localhost:${port}/health" >/dev/null; then
+      log "$name répond sur le port $port"
+      return 0
+    fi
+    sleep 1
+  done
+  warn "$name ne répond pas sur le port $port — voir : sudo journalctl -u ${name} -n 50"
+  return 1
+}
+
+# Génère server/.env de chaque application à partir de digomis.conf.
+write_env_files() {
+  local auth_env="$INSTALL_DIR/Digomis_auth/server/.env"
+  local vc_env="$INSTALL_DIR/Digomis_videoclub/server/.env"
+  local stream_secret
+  stream_secret="$(env_get "$vc_env" STREAM_SECRET)"
+  [[ -n "$stream_secret" ]] || stream_secret="$(openssl rand -hex 32)"
+
+  cat > "$auth_env" <<EOF
+# Généré par scripts/install-zorin.sh à partir de digomis.conf — ne pas éditer.
+NODE_ENV=production
+PORT=4000
+DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_auth
+REGISTRATION=${REGISTRATION}
+KEYS_DIR=${INSTALL_DIR}/Digomis_auth/server/data/keys
+APPS_ENABLED=videoclub
+COOKIE_SECURE=false
+EOF
+
+  cat > "$vc_env" <<EOF
+# Généré par scripts/install-zorin.sh à partir de digomis.conf — ne pas éditer.
+NODE_ENV=production
+PORT=4100
+DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_videoclub
+AUTH_PORT=4000
+AUTH_INTERNAL_URL=http://localhost:4000
+TMDB_API_KEY=${TMDB_API_KEY:-}
+TMDB_LANGUAGE=${TMDB_LANGUAGE}
+MEDIA_ROOTS=${MEDIA_ROOTS}
+SCAN_INTERVAL_HOURS=${SCAN_INTERVAL_HOURS}
+DATA_DIR=${INSTALL_DIR}/Digomis_videoclub/server/data
+STREAM_SECRET=${stream_secret}
+EOF
+
+  chown "$APP_USER:$APP_USER" "$auth_env" "$vc_env"
+  chmod 600 "$auth_env" "$vc_env"
+}
+
+# npm ci + build + migrations pour une application.
+build_app() {
+  local dir="$INSTALL_DIR/$1"
+  log "Build de $1…"
+  ( cd "$dir" && as_user npm ci --no-audit --no-fund --loglevel=error && as_user npm run build >/dev/null )
+  ( cd "$dir/server" && as_user npx --no prisma migrate deploy >/dev/null )
+  log "$1 compilé, base de données à jour"
+}
+
+install_service() {
+  local name="$1" dir="$2"
+  sed -e "s|@INSTALL_DIR@|$INSTALL_DIR|g" -e "s|@APP_USER@|$APP_USER|g" -e "s|@APP_DIR@|$dir|g" \
+    "$SCRIPT_DIR/systemd/digomis-app.service" > "/etc/systemd/system/${name}.service"
+  sed -i "s|@NAME@|$name|g" "/etc/systemd/system/${name}.service"
+}
+
+# Construit l'AppImage et l'ajoute au lanceur (et éventuellement au démarrage).
+install_desktop() {
+  local dir="$INSTALL_DIR/Digomis_desktop"
+  log "Build de l'application de bureau (quelques minutes)…"
+  ( cd "$dir" && as_user npm ci --no-audit --no-fund --loglevel=error && as_user npm run dist:linux >/dev/null )
+  local appimage
+  appimage="$(ls -t "$dir"/release/*.AppImage 2>/dev/null | head -1 || true)"
+  [[ -n "$appimage" ]] || { warn "AppImage introuvable dans $dir/release"; return 1; }
+
+  # Les AppImage ont besoin de FUSE 2 (libfuse2t64 sur Zorin 18, libfuse2 sur Zorin 17).
+  if ! ldconfig -p | grep -q 'libfuse.so.2'; then
+    apt-get install -y -qq libfuse2t64 >/dev/null 2>&1 || apt-get install -y -qq libfuse2 >/dev/null
+  fi
+
+  local target="/opt/digomis-desktop/Digomis.AppImage"
+  mkdir -p /opt/digomis-desktop
+  install -m 755 "$appimage" "$target"
+  install -m 644 "$dir/build/icons/512x512.png" /usr/share/icons/hicolor/512x512/apps/digomis.png
+  gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
+
+  # --no-sandbox : Zorin 18 / Ubuntu 24.04 interdisent par défaut le bac à sable
+  # de Chromium pour les AppImage (restriction AppArmor). L'appli n'affiche que
+  # les pages du serveur Digomis local.
+  cat > /usr/share/applications/digomis.desktop <<EOF
+[Desktop Entry]
+Name=Digomis
+GenericName=Portail Digomis
+Comment=Videoclub et applications Digomis du mini PC
+Exec=$target --no-sandbox %U
+Icon=digomis
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Network;
+StartupWMClass=Digomis
+EOF
+  update-desktop-database -q /usr/share/applications 2>/dev/null || true
+
+  local autostart="$APP_HOME/.config/autostart/digomis.desktop"
+  if [[ "$DESKTOP_AUTOSTART" == "yes" ]]; then
+    mkdir -p "$(dirname "$autostart")"
+    sed "s|^Exec=.*|Exec=$target --no-sandbox --hidden|" /usr/share/applications/digomis.desktop > "$autostart"
+    chown -R "$APP_USER:$APP_USER" "$APP_HOME/.config/autostart"
+    log "Digomis démarrera avec la session (réduit dans la barre système)"
+  else
+    rm -f "$autostart"
+  fi
+  log "Application « Digomis » ajoutée au lanceur Zorin"
+}

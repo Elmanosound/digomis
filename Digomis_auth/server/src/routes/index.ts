@@ -4,6 +4,7 @@ import * as auth from '../controllers/auth.controller.js';
 import * as users from '../controllers/users.controller.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { env } from '../config/env.js';
+import { sameHostUrl } from '../utils/origins.js';
 
 const router = Router();
 
@@ -26,13 +27,18 @@ router.get('/auth/me', requireAuth, auth.me);
 router.patch('/auth/me/password', requireAuth, auth.changePassword);
 
 // ── Portail : applications disponibles ──────────────────────
-router.get('/apps', requireAuth, (_req, res) => {
+router.get('/apps', requireAuth, (req, res) => {
   const catalog = [
-    { id: 'videoclub', name: 'Videoclub', description: 'Films et séries du NAS', url: env.APPS.videoclub },
-    { id: 'music', name: 'Music Station', description: 'Votre bibliothèque musicale', url: env.APPS.music },
-    { id: 'cloud', name: 'Cloud', description: 'Vos fichiers personnels', url: env.APPS.cloud },
+    { id: 'videoclub', name: 'Videoclub', description: 'Films et séries du NAS', ...env.APPS.videoclub },
+    { id: 'music', name: 'Music Station', description: 'Votre bibliothèque musicale', ...env.APPS.music },
+    { id: 'cloud', name: 'Cloud', description: 'Vos fichiers personnels', ...env.APPS.cloud },
   ];
-  res.json({ apps: catalog.map((a) => ({ ...a, available: Boolean(a.url) })) });
+  res.json({
+    apps: catalog.map(({ port, url, ...a }) => {
+      const available = Boolean(url) || env.APPS_ENABLED.includes(a.id);
+      return { ...a, available, url: url || (available ? sameHostUrl(req, port) : '') };
+    }),
+  });
 });
 
 // ── Administration des comptes ──────────────────────────────

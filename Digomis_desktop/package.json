@@ -1,0 +1,52 @@
+{
+  "name": "digomis-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Application de bureau Digomis : portail et applis du mini PC dans une fenêtre",
+  "author": "Digomis",
+  "main": "dist/main.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "icons": "node scripts/make-icons.mjs",
+    "compile": "tsc -p tsconfig.json",
+    "start": "npm run compile && electron .",
+    "dist:linux": "npm run icons && npm run compile && electron-builder --linux AppImage --x64"
+  },
+  "build": {
+    "appId": "com.digomis.desktop",
+    "productName": "Digomis",
+    "artifactName": "Digomis-${version}.AppImage",
+    "copyright": "Digomis",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*.js",
+      "loading.html",
+      "build/icons/**/*"
+    ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icons",
+      "category": "AudioVideo",
+      "executableName": "digomis",
+      "synopsis": "Vos applications Digomis",
+      "description": "Portail, Videoclub et autres applications Digomis du mini PC."
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.12",
+    "sharp": "^0.35.0",
+    "typescript": "^5.8.3"
+  }
+}

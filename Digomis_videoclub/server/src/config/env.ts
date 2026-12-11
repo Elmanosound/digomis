@@ -18,7 +18,7 @@ function list(value: string | undefined): string[] {
 
 const trimSlash = (s: string) => s.replace(/\/+$/, '');
 
-const AUTH_URL = trimSlash(process.env.AUTH_URL || 'http://localhost:4000');
+const AUTH_INTERNAL_DEFAULT = trimSlash(process.env.AUTH_URL || `http://localhost:${int(process.env.AUTH_PORT, 4000)}`);
 
 export const env = {
   NODE_ENV,
@@ -33,14 +33,17 @@ export const env = {
   CLIENT_URL: trimSlash(process.env.CLIENT_URL || 'http://localhost:4110'),
 
   // ── Digomis Auth ─────────────────────────────────────────────
-  // URL de l'API d'auth vue par le NAVIGATEUR (rafraîchissement de session).
-  AUTH_URL,
-  // Page de connexion et portail (en dev, servis par Vite sur 4010).
-  AUTH_LOGIN_URL: trimSlash(process.env.AUTH_LOGIN_URL || `${AUTH_URL}/login`),
-  PORTAL_URL: trimSlash(process.env.PORTAL_URL || AUTH_URL),
+  // Par défaut, le navigateur trouve l'auth sur la MÊME machine que le
+  // Videoclub, au port AUTH_PORT : http://<hôte utilisé>:4000. Ça marche
+  // aussi bien via « localhost » (appli de bureau) que via l'IP du mini PC.
+  // AUTH_URL / AUTH_LOGIN_URL / PORTAL_URL ne servent qu'à forcer une adresse
+  // (ex. en dev, où le portail tourne sous Vite sur 4010).
+  AUTH_PORT: int(process.env.AUTH_PORT, 4000),
+  AUTH_URL: trimSlash(process.env.AUTH_URL || ''),
+  AUTH_LOGIN_URL: trimSlash(process.env.AUTH_LOGIN_URL || ''),
+  PORTAL_URL: trimSlash(process.env.PORTAL_URL || ''),
   // URL de l'auth vue par CE SERVEUR (pour lire la clé publique).
-  // En Docker : http://auth:4000. Par défaut identique à AUTH_URL.
-  AUTH_INTERNAL_URL: trimSlash(process.env.AUTH_INTERNAL_URL || AUTH_URL),
+  AUTH_INTERNAL_URL: trimSlash(process.env.AUTH_INTERNAL_URL || AUTH_INTERNAL_DEFAULT),
 
   // ── TMDB (affiches, résumés) ─────────────────────────────────
   // Une des deux suffit : clé API v3 ou jeton de lecture v4.

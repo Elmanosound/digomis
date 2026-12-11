@@ -1,0 +1,11 @@
+[Unit]
+Description=Digomis — sauvegarde tous les jours à 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+# Mini PC éteint à 03:00 : la sauvegarde est rattrapée au démarrage suivant.
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

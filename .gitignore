@@ -17,3 +17,8 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# Configuration de l installation native (secrets)
+digomis.conf
+backups/
+logs/

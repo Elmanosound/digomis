@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import routes from './routes/index.js';
 import { errorHandler } from './middleware/error.js';
 import { getKeys } from './config/keys.js';
+import { isTrustedOrigin } from './utils/origins.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 
@@ -19,8 +20,13 @@ app.set('trust proxy', 1);
 
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' } }));
 // Les applis Digomis appellent /auth/refresh depuis leur propre origine,
-// avec le cookie de session : il faut donc les autoriser explicitement.
-app.use(cors({ origin: env.ALLOWED_ORIGINS, credentials: true }));
+// avec le cookie de session : on autorise les applis de la même machine
+// (et ALLOWED_ORIGINS), jamais un site tiers.
+app.use(
+  cors((req, cb) => {
+    cb(null, { origin: isTrustedOrigin(req.headers.origin, req as express.Request), credentials: true });
+  }),
+);
 app.use(cookieParser());
 app.use(express.json({ limit: '100kb' }));
 app.use(

@@ -12,11 +12,14 @@ const router = Router();
 
 // Configuration publique lue par le client au démarrage : évite de devoir
 // recompiler le front quand l'adresse du NAS change.
-router.get('/config', (_req, res) => {
+router.get('/config', (req, res) => {
+  // Même machine que celle que le navigateur utilise pour joindre le Videoclub.
+  const sameHost = `${req.protocol}://${req.hostname}:${env.AUTH_PORT}`;
+  const authUrl = env.AUTH_URL || sameHost;
   const config: AppConfig = {
-    authUrl: env.AUTH_URL,
-    authLoginUrl: env.AUTH_LOGIN_URL,
-    portalUrl: env.PORTAL_URL,
+    authUrl,
+    authLoginUrl: env.AUTH_LOGIN_URL || `${authUrl}/login`,
+    portalUrl: env.PORTAL_URL || authUrl,
     tmdbEnabled,
   };
   res.json(config);

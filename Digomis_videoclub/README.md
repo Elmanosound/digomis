@@ -52,7 +52,8 @@ La v0.1 ne transcode pas : le navigateur lit le fichier tel quel.
 
 Voir [`.env.example`](.env.example). Points importants :
 
-- `AUTH_URL` / `AUTH_LOGIN_URL` / `PORTAL_URL` : adresses de Digomis Auth **vues par le navigateur**.
+- L'auth est trouvée automatiquement sur la même machine (port `AUTH_PORT`, 4000).
+  `AUTH_URL` / `AUTH_LOGIN_URL` / `PORTAL_URL` ne servent qu'à forcer une adresse (dev).
 - `AUTH_INTERNAL_URL` : adresse de l'auth **vue par ce serveur** (Docker : `http://auth:4000`).
 - `TMDB_API_KEY` : clé gratuite sur themoviedb.org. Sans clé, les titres viennent des noms de fichiers.
 - `MEDIA_ROOTS` : limite les dossiers que l'admin peut indexer ou parcourir (Docker : `/media`).

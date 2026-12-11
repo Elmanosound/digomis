@@ -1,0 +1,51 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  Digomis — configuration de l'installation native (mini PC Zorin OS)
+#
+#  Copié automatiquement en digomis.conf au premier lancement de
+#  scripts/install-zorin.sh. Éditez digomis.conf, puis relancez le script.
+#  Ce fichier contient des secrets : il n'est jamais versionné.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── Base de données ──────────────────────────────────────────────────────────
+# Mot de passe de l'utilisateur PostgreSQL « digomis ».
+# Laissez vide : le script en génère un solide et l'écrit ici.
+DB_PASSWORD=
+
+# ── Videoclub ────────────────────────────────────────────────────────────────
+# Clé TMDB gratuite pour les affiches et résumés :
+#   https://www.themoviedb.org → Paramètres → API → « Clé d'API »
+# Vide = les films gardent le titre de leur fichier (modifiable plus tard ici).
+TMDB_API_KEY=
+TMDB_LANGUAGE=fr-FR
+
+# Dossiers où le Videoclub a le droit de chercher des vidéos (séparés par des
+# virgules). Vos bibliothèques (Films, Séries) seront choisies DANS ces dossiers
+# depuis l'interface. Conseil : montez le disque des films de façon permanente
+# (ex. /mnt/media, voir docs/install-zorin.md) plutôt que sous /media/<vous>/…,
+# qui n'existe que lorsque vous êtes connecté à la session.
+MEDIA_ROOTS=/mnt,/media,/srv,/home
+
+# Rescan automatique des bibliothèques, en heures (0 = jamais)
+SCAN_INTERVAL_HOURS=6
+
+# ── Comptes ──────────────────────────────────────────────────────────────────
+# first-user : seul le 1er compte (admin) s'inscrit seul, les autres sont créés
+#              par l'admin depuis le portail (recommandé)
+# open       : inscription libre
+REGISTRATION=first-user
+
+# ── Application de bureau ────────────────────────────────────────────────────
+# yes : construit l'AppImage « Digomis » et l'ajoute au lanceur Zorin
+INSTALL_DESKTOP=yes
+# yes : lance Digomis (réduit dans la barre système) à l'ouverture de session
+DESKTOP_AUTOSTART=no
+
+# ── Sauvegardes (tous les jours à 03:00) ─────────────────────────────────────
+# Dossier des archives. Idéalement sur un AUTRE disque que le système.
+# Vide = <dossier d'installation>/backups
+BACKUP_DIR=
+BACKUP_RETENTION_DAYS=14
+
+# ── Pare-feu ─────────────────────────────────────────────────────────────────
+# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100) au réseau local
+OPEN_FIREWALL=yes

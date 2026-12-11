@@ -1,11 +1,13 @@
 # ============================================================
 #  Digomis — pile complète du NAS
 #
-#    cp .env.example .env      # renseigner NAS_HOST, mots de passe, dossier médias
+#    cp .env.example .env      # mot de passe, dossier médias, clé TMDB
 #    docker compose up -d --build
 #
-#  → Portail / connexion : http://<NAS_HOST>:4000
-#  → Videoclub           : http://<NAS_HOST>:4100
+#  → Portail / connexion : http://<adresse-du-mini-pc>:4000
+#  → Videoclub           : http://<adresse-du-mini-pc>:4100
+#
+#  Alternative à l'installation native (scripts/install-zorin.sh).
 #
 #  Une seule base PostgreSQL, une base par application.
 # ============================================================
@@ -40,8 +42,6 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_auth
-      ALLOWED_ORIGINS: http://${NAS_HOST:?NAS_HOST est requis}:4000,http://${NAS_HOST}:4100
-      VIDEOCLUB_URL: http://${NAS_HOST}:4100
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       REGISTRATION: ${REGISTRATION:-first-user}
     volumes:
@@ -61,11 +61,8 @@ services:
         condition: service_started
     environment:
       DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_videoclub
-      # Vu par le navigateur :
-      AUTH_URL: http://${NAS_HOST}:4000
-      AUTH_LOGIN_URL: http://${NAS_HOST}:4000/login
-      PORTAL_URL: http://${NAS_HOST}:4000
-      # Vu par le conteneur (réseau Docker interne) :
+      # Le navigateur trouve l'auth tout seul (même machine, port 4000) ;
+      # le conteneur, lui, la joint par le réseau Docker interne :
       AUTH_INTERNAL_URL: http://auth:4000
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}

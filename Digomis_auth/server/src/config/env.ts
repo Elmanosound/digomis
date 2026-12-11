@@ -26,11 +26,10 @@ export const env = {
 
   // Origines autorisées à appeler l'API avec le cookie de session (CORS)
   // et vers lesquelles la page de connexion peut rediriger après login.
-  // Mettre ici l'URL de chaque application Digomis.
-  ALLOWED_ORIGINS: list(
-    process.env.ALLOWED_ORIGINS ||
-      'http://localhost:4010,http://localhost:4100,http://localhost:4110',
-  ),
+  // Toute appli servie depuis la MÊME machine (même nom d'hôte, autre port)
+  // est déjà autorisée automatiquement : ne lister ici que des origines
+  // supplémentaires (ex. un domaine HTTPS différent).
+  ALLOWED_ORIGINS: list(process.env.ALLOWED_ORIGINS),
 
   ACCESS_TOKEN_TTL: process.env.ACCESS_TOKEN_TTL || '15m',
   // Durée d'une session sans activité (prolongée à chaque rafraîchissement).
@@ -49,11 +48,14 @@ export const env = {
   JWT_ISSUER: 'digomis-auth',
   JWT_AUDIENCE: 'digomis',
 
-  // Applications affichées sur le portail (laisser vide pour masquer).
+  // Applications du portail. Par défaut, une appli activée est cherchée sur la
+  // même machine que le portail, à son port (http://<hôte>:4100…). Une URL
+  // explicite (VIDEOCLUB_URL…) remplace ce calcul et active l'appli.
+  APPS_ENABLED: list(process.env.APPS_ENABLED ?? 'videoclub'),
   APPS: {
-    videoclub: process.env.VIDEOCLUB_URL || '',
-    music: process.env.MUSIC_STATION_URL || '',
-    cloud: process.env.CLOUD_URL || '',
+    videoclub: { url: process.env.VIDEOCLUB_URL || '', port: int(process.env.VIDEOCLUB_PORT, 4100) },
+    cloud: { url: process.env.CLOUD_URL || '', port: int(process.env.CLOUD_PORT, 4200) },
+    music: { url: process.env.MUSIC_STATION_URL || '', port: int(process.env.MUSIC_STATION_PORT, 4300) },
   },
 
   CLIENT_DIST_PATH: process.env.CLIENT_DIST_PATH || undefined,

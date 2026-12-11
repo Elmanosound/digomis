@@ -1,12 +1,13 @@
-# Digomis — applications du NAS
+# Digomis — applications du mini PC familial
 
-Suite d'applications auto-hébergées pour le NAS familial, avec **un seul compte
-pour toutes les applis**.
+Suite d'applications auto-hébergées sur un **mini PC Zorin OS**, avec **un seul compte
+pour toutes les applis** et une application de bureau « Digomis ».
 
 | Dossier | Rôle | Port | État |
 |---|---|---|---|
 | [`Digomis_auth`](Digomis_auth) | Comptes communs, connexion, portail des applis | 4000 | ✅ v0.1 |
 | [`Digomis_videoclub`](Digomis_videoclub) | Films et séries du NAS (style Plex/Jellyfin) | 4100 | ✅ v0.1 |
+| [`Digomis_desktop`](Digomis_desktop) | Application de bureau Electron (portail + applis) | — | ✅ v0.1 |
 | `Digomis_music_station` | Bibliothèque musicale | 4300 | à venir |
 | `Digomis_cloud` | Fichiers personnels | 4200 | à venir |
 
@@ -32,8 +33,11 @@ Stack reprise de [familyapp](https://github.com/Elmanosound/familyapp) : monorep
   depuis le portail (menu *Comptes*), sauf si `REGISTRATION=open`.
 - Le rôle `admin` du jeton donne accès à l'administration de chaque appli
   (ex. bibliothèques du Videoclub).
-- **Ajouter une future appli** : l'inscrire dans `ALLOWED_ORIGINS` de l'auth, et vérifier les
-  jetons comme dans `Digomis_videoclub/server/src/middleware/auth.ts` (une quinzaine de lignes avec `jose`).
+- **Adresses automatiques** : chaque appli cherche l'auth sur la même machine que celle
+  utilisée par le navigateur (port 4000). On peut donc passer par `localhost` (appli de
+  bureau), par l'IP du mini PC ou par son nom réseau, sans rien configurer.
+- **Ajouter une future appli** : la servir sur son port (cloud 4200, music 4300), l'activer
+  dans `APPS_ENABLED` de l'auth, et vérifier les jetons comme dans `Digomis_videoclub/server/src/middleware/auth.ts` (une quinzaine de lignes avec `jose`).
 
 ## Développement (Windows / Linux)
 
@@ -57,18 +61,26 @@ Ouvrir http://localhost:4110 → redirection vers la connexion → créer le com
 
 Les quatre serveurs de dev sont aussi déclarés dans `.claude/launch.json`.
 
-## Déploiement sur le NAS (Docker)
+## Installation sur le mini PC Zorin OS (recommandé)
 
 ```bash
-cp .env.example .env    # NAS_HOST, POSTGRES_PASSWORD, MEDIA_DIR, TMDB_API_KEY
-docker compose up -d --build
+sudo git clone <dépôt> /opt/digomis && cd /opt/digomis
+sudo bash scripts/install-zorin.sh   # crée digomis.conf (clé TMDB, dossiers…)
+sudo bash scripts/install-zorin.sh   # installe tout
 ```
 
-- Portail / connexion : `http://<NAS_HOST>:4000`, Videoclub : `http://<NAS_HOST>:4100`
-- Le dossier `MEDIA_DIR` est monté **en lecture seule** sous `/media` : dans le Videoclub,
-  créez vos bibliothèques sous `/media/...`.
-- Les migrations de base s'appliquent automatiquement au démarrage des conteneurs.
-- **À sauvegarder** : le volume `postgres_data` et le volume `auth_keys`
-  (perdre les clés déconnecte tout le monde, sans perte de données).
-- Utilisez toujours la **même adresse** (`NAS_HOST`) sur tous les appareils : le cookie de
-  session est lié au nom d'hôte.
+Services systemd `digomis-auth` (4000) et `digomis-videoclub` (4100) démarrés avec le PC,
+PostgreSQL, sauvegarde quotidienne, et appli « Digomis » dans le lanceur.
+Guide pas à pas : **[docs/install-zorin.md](docs/install-zorin.md)**.
+
+| Script | Rôle |
+|---|---|
+| `scripts/install-zorin.sh` | Installation complète (relançable sans risque) |
+| `scripts/update-zorin.sh` | git pull, sauvegarde, rebuild, migrations, redémarrage |
+| `scripts/backup.sh` | Sauvegarde des bases, des clés et de la configuration |
+
+## Alternative : Docker
+
+`docker-compose.yml` lance PostgreSQL, l'auth et le Videoclub en conteneurs
+(`cp .env.example .env` puis `docker compose up -d --build`). L'appli de bureau
+fonctionne de la même façon (elle vise le port 4000).

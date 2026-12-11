@@ -1,0 +1,31 @@
+[Unit]
+Description=Digomis — @NAME@
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=@APP_USER@
+Group=@APP_USER@
+# Le serveur lit son .env (généré depuis digomis.conf) dans ce dossier.
+WorkingDirectory=@INSTALL_DIR@/@APP_DIR@/server
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node dist/index.js
+
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=120
+StartLimitBurst=10
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=@NAME@
+
+# Durcissement : pas d'élévation de privilèges, système en lecture seule
+# sauf le dossier de l'appli (cache, clés).
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
