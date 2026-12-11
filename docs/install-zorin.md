@@ -13,6 +13,7 @@ Comptez **20 à 30 minutes**, surtout de l'attente pendant les builds.
 |---|---|
 | `digomis-auth` | Service systemd, port **4000** : comptes, connexion, portail |
 | `digomis-videoclub` | Service systemd, port **4100** : films et séries |
+| `digomis-music` | Service systemd, port **4300** : musique |
 | PostgreSQL | Paquet Zorin/Ubuntu, utilisateur `digomis`, une base par appli |
 | Sauvegarde | Timer systemd quotidien à 03:00 (bases, clés, configuration) |
 | Application « Digomis » | AppImage + entrée dans le lanceur Zorin, icône dans la barre système |
@@ -79,16 +80,18 @@ Le mot de passe PostgreSQL est généré automatiquement.
 2. Créez votre compte : le premier compte devient **administrateur**.
 3. Ouvrez le **Videoclub** → menu de profil → **Bibliothèques** → *Ajouter* :
    un dossier *Films* (ex. `/mnt/media/Films`), puis un dossier *Séries*.
-4. Créez les comptes de la famille depuis le portail → **Comptes**.
+4. Ouvrez **Music Station** → **Bibliothèques** → *Ajouter* votre dossier de musique
+   (ex. `/mnt/media/Musique`). Artistes, albums et pochettes viennent des tags des fichiers.
+5. Créez les comptes de la famille depuis le portail → **Comptes**.
 
 Depuis les autres appareils : `http://<ip-du-mini-pc>:4000` (portail) ou
-`:4100` (Videoclub directement). L'appli de bureau peut aussi être copiée sur un
+`:4100` (Videoclub) ou `:4300` (Music Station). L'appli de bureau peut aussi être copiée sur un
 autre PC Linux : au premier lancement, indiquez-lui l'adresse du mini PC.
 
 ## Au quotidien
 
 ```bash
-systemctl status digomis-auth digomis-videoclub    # état des services
+systemctl status digomis-auth digomis-videoclub digomis-music   # état des services
 sudo journalctl -u digomis-videoclub -f            # logs en direct
 sudo systemctl restart digomis-videoclub           # redémarrer un service
 cd /opt/digomis && sudo bash scripts/update-zorin.sh   # mettre à jour
@@ -113,9 +116,10 @@ Après avoir modifié `digomis.conf` (nouvelle clé TMDB…), relancez
 
 ```bash
 mkdir /tmp/restore && tar xzf /chemin/digomis-AAAA-MM-JJ_….tar.gz -C /tmp/restore
-sudo systemctl stop digomis-auth digomis-videoclub
+sudo systemctl stop digomis-auth digomis-videoclub digomis-music
 sudo -u postgres pg_restore --clean --if-exists -d digomis_auth      /tmp/restore/digomis_auth.dump
 sudo -u postgres pg_restore --clean --if-exists -d digomis_videoclub /tmp/restore/digomis_videoclub.dump
+sudo -u postgres pg_restore --clean --if-exists -d digomis_music     /tmp/restore/digomis_music.dump
 sudo cp -a /tmp/restore/auth-keys/. /opt/digomis/Digomis_auth/server/data/keys/
-sudo systemctl start digomis-auth digomis-videoclub
+sudo systemctl start digomis-auth digomis-videoclub digomis-music
 ```

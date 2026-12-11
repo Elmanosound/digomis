@@ -18,7 +18,7 @@ DB_PASSWORD=
 TMDB_API_KEY=
 TMDB_LANGUAGE=fr-FR
 
-# Dossiers où le Videoclub a le droit de chercher des vidéos (séparés par des
+# Dossiers où le Videoclub et Music Station ont le droit de chercher des fichiers (séparés par des
 # virgules). Vos bibliothèques (Films, Séries) seront choisies DANS ces dossiers
 # depuis l'interface. Conseil : montez le disque des films de façon permanente
 # (ex. /mnt/media, voir docs/install-zorin.md) plutôt que sous /media/<vous>/…,
@@ -47,5 +47,5 @@ BACKUP_DIR=
 BACKUP_RETENTION_DAYS=14
 
 # ── Pare-feu ─────────────────────────────────────────────────────────────────
-# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100) au réseau local
+# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100, 4300) au réseau local
 OPEN_FIREWALL=yes

@@ -4,26 +4,68 @@
     {
       "name": "auth-api",
       "runtimeExecutable": "npm.cmd",
-      "runtimeArgs": ["run", "dev:server", "--prefix", "Digomis_auth"],
+      "runtimeArgs": [
+        "run",
+        "dev:server",
+        "--prefix",
+        "Digomis_auth"
+      ],
       "port": 4000
     },
     {
       "name": "auth-portal",
       "runtimeExecutable": "npm.cmd",
-      "runtimeArgs": ["run", "dev:client", "--prefix", "Digomis_auth"],
+      "runtimeArgs": [
+        "run",
+        "dev:client",
+        "--prefix",
+        "Digomis_auth"
+      ],
       "port": 4010
     },
     {
       "name": "videoclub-api",
       "runtimeExecutable": "npm.cmd",
-      "runtimeArgs": ["run", "dev:server", "--prefix", "Digomis_videoclub"],
+      "runtimeArgs": [
+        "run",
+        "dev:server",
+        "--prefix",
+        "Digomis_videoclub"
+      ],
       "port": 4100
     },
     {
       "name": "videoclub",
       "runtimeExecutable": "npm.cmd",
-      "runtimeArgs": ["run", "dev:client", "--prefix", "Digomis_videoclub"],
+      "runtimeArgs": [
+        "run",
+        "dev:client",
+        "--prefix",
+        "Digomis_videoclub"
+      ],
       "port": 4110
+    },
+    {
+      "name": "music-api",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev:server",
+        "--prefix",
+        "Digomis_music_station"
+      ],
+      "port": 4300
+    },
+    {
+      "name": "music",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev:client",
+        "--prefix",
+        "Digomis_music_station"
+      ],
+      "port": 4310
     }
   ]
 }

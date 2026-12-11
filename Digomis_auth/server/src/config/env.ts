@@ -51,7 +51,7 @@ export const env = {
   // Applications du portail. Par défaut, une appli activée est cherchée sur la
   // même machine que le portail, à son port (http://<hôte>:4100…). Une URL
   // explicite (VIDEOCLUB_URL…) remplace ce calcul et active l'appli.
-  APPS_ENABLED: list(process.env.APPS_ENABLED ?? 'videoclub'),
+  APPS_ENABLED: list(process.env.APPS_ENABLED ?? 'videoclub,music'),
   APPS: {
     videoclub: { url: process.env.VIDEOCLUB_URL || '', port: int(process.env.VIDEOCLUB_PORT, 4100) },
     cloud: { url: process.env.CLOUD_URL || '', port: int(process.env.CLOUD_PORT, 4200) },

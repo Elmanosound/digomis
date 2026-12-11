@@ -1,0 +1,123 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // L'URL de connexion est dans prisma.config.ts (CLI) et src/config/db.ts (runtime).
+}
+
+// Les utilisateurs vivent dans Digomis Auth : on ne garde ici que leur id (claim "sub").
+
+// Dossier de musique du NAS.
+model Library {
+  id         String    @id @default(uuid())
+  name       String
+  path       String
+  createdAt  DateTime  @default(now())
+  lastScanAt DateTime?
+  tracks     Track[]
+}
+
+model Artist {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  sortName String
+  albums   Album[]
+  tracks   Track[]
+
+  @@index([sortName])
+}
+
+model Album {
+  id        String   @id @default(uuid())
+  title     String
+  sortTitle String
+  artistId  String
+  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  year      Int?
+  genre     String?
+  // Fichier de pochette mis en cache dans DATA_DIR/covers (null = pas de pochette)
+  coverFile String?
+  addedAt   DateTime @default(now())
+  tracks    Track[]
+
+  // Un album est identifié par son titre + son artiste d'album.
+  @@unique([artistId, title])
+  @@index([addedAt])
+}
+
+model Track {
+  id          String          @id @default(uuid())
+  libraryId   String
+  library     Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  albumId     String
+  album       Album           @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  artistId    String
+  artist      Artist          @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title       String
+  trackNumber Int?
+  discNumber  Int?
+  duration    Float           @default(0)
+  genre       String?
+  year        Int?
+  format      String
+  bitrate     Int?
+  filePath    String          @unique
+  fileSize    BigInt
+  // Date de modification du fichier : un fichier inchangé n'est pas relu.
+  fileMtime   DateTime
+  addedAt     DateTime        @default(now())
+  favorites   Favorite[]
+  plays       PlayHistory[]
+  playlists   PlaylistTrack[]
+
+  @@index([albumId])
+  @@index([artistId])
+  @@index([title])
+}
+
+model Playlist {
+  id        String          @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  entries   PlaylistTrack[]
+
+  @@index([userId])
+}
+
+model PlaylistTrack {
+  id         String   @id @default(uuid())
+  playlistId String
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  trackId    String
+  track      Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position   Int
+  addedAt    DateTime @default(now())
+
+  @@index([playlistId, position])
+}
+
+model Favorite {
+  userId    String
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, trackId])
+}
+
+model PlayHistory {
+  id       String   @id @default(uuid())
+  userId   String
+  trackId  String
+  track    Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  playedAt DateTime @default(now())
+
+  @@index([userId, playedAt])
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@digomis-music/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types partagés client/serveur (import type uniquement)",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts"
+}
