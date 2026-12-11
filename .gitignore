@@ -1,0 +1,19 @@
+# Dépendances et builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets et configuration locale
+.env
+.env.local
+**/server/.env
+.claude/settings.local.json
+
+# Données générées (clés RSA, cache d'affiches)
+**/server/data/
+**/server/src/generated/
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db

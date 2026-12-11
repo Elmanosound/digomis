@@ -1,0 +1,86 @@
+# ============================================================
+#  Digomis — pile complète du NAS
+#
+#    cp .env.example .env      # renseigner NAS_HOST, mots de passe, dossier médias
+#    docker compose up -d --build
+#
+#  → Portail / connexion : http://<NAS_HOST>:4000
+#  → Videoclub           : http://<NAS_HOST>:4100
+#
+#  Une seule base PostgreSQL, une base par application.
+# ============================================================
+
+services:
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: digomis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: digomis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}
+      POSTGRES_DB: digomis_auth
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Crée les bases des autres applis au premier démarrage.
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U digomis -d digomis_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Comptes communs + portail ────────────────────────────
+  auth:
+    build: ./Digomis_auth
+    container_name: digomis-auth
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_auth
+      ALLOWED_ORIGINS: http://${NAS_HOST:?NAS_HOST est requis}:4000,http://${NAS_HOST}:4100
+      VIDEOCLUB_URL: http://${NAS_HOST}:4100
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      REGISTRATION: ${REGISTRATION:-first-user}
+    volumes:
+      - auth_keys:/app/server/data
+    ports:
+      - "4000:4000"
+
+  # ── Videoclub ────────────────────────────────────────────
+  videoclub:
+    build: ./Digomis_videoclub
+    container_name: digomis-videoclub
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_videoclub
+      # Vu par le navigateur :
+      AUTH_URL: http://${NAS_HOST}:4000
+      AUTH_LOGIN_URL: http://${NAS_HOST}:4000/login
+      PORTAL_URL: http://${NAS_HOST}:4000
+      # Vu par le conteneur (réseau Docker interne) :
+      AUTH_INTERNAL_URL: http://auth:4000
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
+      TMDB_LANGUAGE: ${TMDB_LANGUAGE:-fr-FR}
+      STREAM_SECRET: ${STREAM_SECRET:-}
+      SCAN_INTERVAL_HOURS: ${SCAN_INTERVAL_HOURS:-6}
+    volumes:
+      # Vos films et séries, en LECTURE SEULE : le Videoclub ne modifie jamais vos fichiers.
+      # Dans l'appli, créez les bibliothèques sous /media (ex. /media/Films).
+      - ${MEDIA_DIR:?MEDIA_DIR est requis}:/media:ro
+      - videoclub_data:/app/server/data
+    ports:
+      - "4100:4100"
+
+volumes:
+  postgres_data:
+  auth_keys:
+  videoclub_data:

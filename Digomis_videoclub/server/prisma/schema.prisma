@@ -1,0 +1,121 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // L'URL de connexion est dans prisma.config.ts (CLI) et src/config/db.ts (runtime).
+}
+
+// Les utilisateurs vivent dans Digomis Auth : ici on ne garde que leur id
+// (claim "sub" du jeton) dans WatchProgress.
+
+// Dossier du NAS indexé par le Videoclub.
+model Library {
+  id         String    @id @default(uuid())
+  name       String
+  path       String
+  // "movies" | "series"
+  type       String
+  createdAt  DateTime  @default(now())
+  lastScanAt DateTime?
+  movies     Movie[]
+  series     Series[]
+}
+
+model Movie {
+  id                String          @id @default(uuid())
+  libraryId         String
+  library           Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  filePath          String          @unique
+  fileSize          BigInt
+  title             String
+  sortTitle         String
+  originalTitle     String?
+  year              Int?
+  overview          String?
+  tagline           String?
+  releaseDate       String?
+  runtime           Int?
+  genres            String[]
+  rating            Float?
+  posterPath        String?
+  backdropPath      String?
+  tmdbId            Int?
+  // true si les métadonnées TMDB ont été trouvées
+  matched           Boolean         @default(false)
+  metadataCheckedAt DateTime?
+  addedAt           DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  progress          WatchProgress[]
+
+  @@index([libraryId])
+  @@index([addedAt])
+}
+
+model Series {
+  id                String    @id @default(uuid())
+  libraryId         String
+  library           Library   @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  // Dossier de la série (relatif à la bibliothèque), ou nom déduit des fichiers
+  folderKey         String
+  title             String
+  sortTitle         String
+  originalTitle     String?
+  year              Int?
+  overview          String?
+  firstAirDate      String?
+  genres            String[]
+  rating            Float?
+  posterPath        String?
+  backdropPath      String?
+  tmdbId            Int?
+  matched           Boolean   @default(false)
+  metadataCheckedAt DateTime?
+  addedAt           DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  episodes          Episode[]
+
+  @@unique([libraryId, folderKey])
+}
+
+model Episode {
+  id            String          @id @default(uuid())
+  seriesId      String
+  series        Series          @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  filePath      String          @unique
+  fileSize      BigInt
+  seasonNumber  Int
+  episodeNumber Int
+  title         String?
+  overview      String?
+  stillPath     String?
+  airDate       String?
+  runtime       Int?
+  addedAt       DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  progress      WatchProgress[]
+
+  @@index([seriesId, seasonNumber, episodeNumber])
+}
+
+// Position de lecture d'un utilisateur, pour reprendre là où il s'était arrêté.
+model WatchProgress {
+  id        String   @id @default(uuid())
+  userId    String
+  movieId   String?
+  movie     Movie?   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  episodeId String?
+  episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  position  Float
+  duration  Float
+  completed Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, movieId])
+  @@unique([userId, episodeId])
+  @@index([userId, updatedAt])
+}
