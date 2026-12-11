@@ -107,6 +107,19 @@ systemctl list-timers digomis-backup               # prochaine sauvegarde
 Après avoir modifié `digomis.conf` (nouvelle clé TMDB…), relancez
 `sudo bash scripts/update-zorin.sh` : il régénère la configuration des applis.
 
+## Désinstaller
+
+```bash
+sudo bash /opt/digomis/scripts/uninstall-zorin.sh           # retire services et appli de bureau
+sudo bash /opt/digomis/scripts/uninstall-zorin.sh --purge   # efface aussi comptes, bases et fichiers du Cloud
+```
+
+Sans option, comptes, bases, fichiers du Cloud et sauvegardes sont conservés :
+relancer `install-zorin.sh` remet tout en place. Avec `--purge`, le script demande
+de taper `SUPPRIMER`, propose de garder les sauvegardes (copiées dans `~/digomis-backups`)
+puis efface tout. Les films et la musique de vos disques ne sont jamais touchés ;
+Node.js et PostgreSQL restent installés.
+
 ## Dépannage
 
 | Symptôme | Piste |

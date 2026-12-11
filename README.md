@@ -78,6 +78,7 @@ Guide pas à pas : **[docs/install-zorin.md](docs/install-zorin.md)**.
 | `scripts/install-zorin.sh` | Installation complète (relançable sans risque) |
 | `scripts/update-zorin.sh` | git pull, sauvegarde, rebuild, migrations, redémarrage |
 | `scripts/backup.sh` | Sauvegarde des bases, des clés et de la configuration |
+| `scripts/uninstall-zorin.sh` | Retire services et appli de bureau (`--purge` : efface aussi données et fichiers) |
 
 ## Alternative : Docker
 
