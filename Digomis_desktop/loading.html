@@ -76,7 +76,7 @@
           ? `Démarrage des services Digomis… (${s.attempt}/${s.attempts})`
           : 'Connexion au serveur…';
       } else if (s.state === 'error') {
-        showSettings(`Serveur Digomis injoignable à ${s.serverUrl}. Vérifiez que le mini PC est allumé, ou indiquez son adresse :`, s.serverUrl, true);
+        showSettings(`Les services Digomis ne répondent pas à ${s.serverUrl}. Ils doivent tourner sur le mini PC (installés par scripts/install-zorin.sh). Si Digomis est sur une autre machine, indiquez son adresse :`, s.serverUrl, true);
       } else if (s.state === 'settings') {
         showSettings('Adresse du serveur Digomis :', s.serverUrl, false);
       }
