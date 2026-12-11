@@ -14,6 +14,7 @@ Comptez **20 à 30 minutes**, surtout de l'attente pendant les builds.
 | `digomis-auth` | Service systemd, port **4000** : comptes, connexion, portail |
 | `digomis-videoclub` | Service systemd, port **4100** : films et séries |
 | `digomis-music` | Service systemd, port **4300** : musique |
+| `digomis-cloud` | Service systemd, port **4200** : fichiers personnels et partagés |
 | PostgreSQL | Paquet Zorin/Ubuntu, utilisateur `digomis`, une base par appli |
 | Sauvegarde | Timer systemd quotidien à 03:00 (bases, clés, configuration) |
 | Application « Digomis » | AppImage + entrée dans le lanceur Zorin, icône dans la barre système |
@@ -71,6 +72,9 @@ Dans `digomis.conf`, tout a une valeur par défaut raisonnable. À regarder :
 - `MEDIA_ROOTS` : dossiers dans lesquels on pourra choisir les bibliothèques.
 - `DESKTOP_AUTOSTART=yes` pour lancer Digomis avec la session.
 - `BACKUP_DIR` : de préférence sur un autre disque que le système.
+- `CLOUD_STORAGE_DIR` : où ranger les fichiers du Cloud, idéalement sur le gros disque
+  (ex. `/mnt/media/Digomis Cloud`). Ce dossier n'est **pas** inclus dans la sauvegarde
+  quotidienne : copiez-le régulièrement sur un autre disque.
 
 Le mot de passe PostgreSQL est généré automatiquement.
 
@@ -82,16 +86,17 @@ Le mot de passe PostgreSQL est généré automatiquement.
    un dossier *Films* (ex. `/mnt/media/Films`), puis un dossier *Séries*.
 4. Ouvrez **Music Station** → **Bibliothèques** → *Ajouter* votre dossier de musique
    (ex. `/mnt/media/Musique`). Artistes, albums et pochettes viennent des tags des fichiers.
-5. Créez les comptes de la famille depuis le portail → **Comptes**.
+5. Le **Cloud** est prêt sans réglage : chacun y trouve « Mes fichiers » (privé) et « Partagé ».
+6. Créez les comptes de la famille depuis le portail → **Comptes**.
 
 Depuis les autres appareils : `http://<ip-du-mini-pc>:4000` (portail) ou
-`:4100` (Videoclub) ou `:4300` (Music Station). L'appli de bureau peut aussi être copiée sur un
+`:4100` (Videoclub), `:4200` (Cloud) ou `:4300` (Music Station). L'appli de bureau peut aussi être copiée sur un
 autre PC Linux : au premier lancement, indiquez-lui l'adresse du mini PC.
 
 ## Au quotidien
 
 ```bash
-systemctl status digomis-auth digomis-videoclub digomis-music   # état des services
+systemctl status digomis-auth digomis-videoclub digomis-music digomis-cloud   # état des services
 sudo journalctl -u digomis-videoclub -f            # logs en direct
 sudo systemctl restart digomis-videoclub           # redémarrer un service
 cd /opt/digomis && sudo bash scripts/update-zorin.sh   # mettre à jour
@@ -116,10 +121,11 @@ Après avoir modifié `digomis.conf` (nouvelle clé TMDB…), relancez
 
 ```bash
 mkdir /tmp/restore && tar xzf /chemin/digomis-AAAA-MM-JJ_….tar.gz -C /tmp/restore
-sudo systemctl stop digomis-auth digomis-videoclub digomis-music
+sudo systemctl stop digomis-auth digomis-videoclub digomis-music digomis-cloud
 sudo -u postgres pg_restore --clean --if-exists -d digomis_auth      /tmp/restore/digomis_auth.dump
 sudo -u postgres pg_restore --clean --if-exists -d digomis_videoclub /tmp/restore/digomis_videoclub.dump
 sudo -u postgres pg_restore --clean --if-exists -d digomis_music     /tmp/restore/digomis_music.dump
+sudo -u postgres pg_restore --clean --if-exists -d digomis_cloud     /tmp/restore/digomis_cloud.dump
 sudo cp -a /tmp/restore/auth-keys/. /opt/digomis/Digomis_auth/server/data/keys/
-sudo systemctl start digomis-auth digomis-videoclub digomis-music
+sudo systemctl start digomis-auth digomis-videoclub digomis-music digomis-cloud
 ```

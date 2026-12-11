@@ -3,4 +3,4 @@
 CREATE DATABASE digomis_videoclub OWNER digomis;
 -- Plus tard :
 CREATE DATABASE digomis_music OWNER digomis;
--- CREATE DATABASE digomis_cloud OWNER digomis;
+CREATE DATABASE digomis_cloud OWNER digomis;

@@ -66,6 +66,28 @@
         "Digomis_music_station"
       ],
       "port": 4310
+    },
+    {
+      "name": "cloud-api",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev:server",
+        "--prefix",
+        "Digomis_cloud"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "cloud",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev:client",
+        "--prefix",
+        "Digomis_cloud"
+      ],
+      "port": 4210
     }
   ]
 }

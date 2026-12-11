@@ -10,7 +10,7 @@
 #    sudo bash scripts/install-zorin.sh     # 2e lancement : installe tout
 #
 #  Met en place : Node.js 24, PostgreSQL, les services systemd digomis-auth,
-#  digomis-videoclub et digomis-music (démarrés avec le PC), la sauvegarde quotidienne et
+#  digomis-videoclub, digomis-music et digomis-cloud (démarrés avec le PC), la sauvegarde quotidienne et
 #  l'application de bureau « Digomis ». Peut être relancé sans risque.
 #  Guide détaillé : docs/install-zorin.md
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -141,11 +141,12 @@ echo -e "  ${BOLD}Depuis la maison :${NC}"
 echo -e "    Portail   : http://${IP}:4000"
 echo -e "    Videoclub : http://${IP}:4100"
 echo -e "    Musique   : http://${IP}:4300"
+echo -e "    Cloud     : http://${IP}:4200"
 echo -e "  ${BOLD}Premier pas :${NC} créez votre compte (il devient administrateur),"
 echo -e "    puis, dans chaque appli, menu → Bibliothèques."
 echo
 echo -e "  ${BOLD}Commandes utiles :${NC}"
-echo -e "    systemctl status digomis-auth digomis-videoclub digomis-music"
+echo -e "    systemctl status digomis-auth digomis-videoclub digomis-music digomis-cloud"
 echo -e "    sudo journalctl -u digomis-videoclub -f        # logs en direct"
 echo -e "    sudo bash scripts/update-zorin.sh              # mise à jour"
 echo -e "    sudo bash scripts/backup.sh                    # sauvegarde immédiate"

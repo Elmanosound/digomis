@@ -9,7 +9,7 @@ pour toutes les applis** et une application de bureau « Digomis ».
 | [`Digomis_videoclub`](Digomis_videoclub) | Films et séries du NAS (style Plex/Jellyfin) | 4100 | ✅ v0.1 |
 | [`Digomis_desktop`](Digomis_desktop) | Application de bureau Electron (portail + applis) | — | ✅ v0.1 |
 | [`Digomis_music_station`](Digomis_music_station) | Bibliothèque musicale, lecteur, playlists | 4300 | ✅ v0.1 |
-| `Digomis_cloud` | Fichiers personnels | 4200 | à venir |
+| [`Digomis_cloud`](Digomis_cloud) | Fichiers personnels et partagés, liens publics | 4200 | ✅ v0.1 |
 
 Stack reprise de [familyapp](https://github.com/Elmanosound/familyapp) : monorepo npm par appli
 (`server` Express 5 + Prisma 7 + PostgreSQL, `client` React 19 + Vite + Tailwind 4), Node 24.
@@ -69,7 +69,7 @@ sudo bash scripts/install-zorin.sh   # crée digomis.conf (clé TMDB, dossiers�
 sudo bash scripts/install-zorin.sh   # installe tout
 ```
 
-Services systemd `digomis-auth` (4000), `digomis-videoclub` (4100) et `digomis-music` (4300) démarrés avec le PC,
+Services systemd `digomis-auth` (4000), `digomis-videoclub` (4100), `digomis-cloud` (4200) et `digomis-music` (4300) démarrés avec le PC,
 PostgreSQL, sauvegarde quotidienne, et appli « Digomis » dans le lanceur.
 Guide pas à pas : **[docs/install-zorin.md](docs/install-zorin.md)**.
 
@@ -81,6 +81,6 @@ Guide pas à pas : **[docs/install-zorin.md](docs/install-zorin.md)**.
 
 ## Alternative : Docker
 
-`docker-compose.yml` lance PostgreSQL, l'auth, le Videoclub et Music Station en conteneurs
+`docker-compose.yml` lance PostgreSQL, l'auth, le Videoclub, Music Station et le Cloud en conteneurs
 (`cp .env.example .env` puis `docker compose up -d --build`). L'appli de bureau
 fonctionne de la même façon (elle vise le port 4000).

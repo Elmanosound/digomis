@@ -17,6 +17,7 @@ const APPS = [
   { id: 'videoclub', label: 'Videoclub', port: 4100 },
   // { id: 'cloud', label: 'Cloud', port: 4200 },
   { id: 'music', label: 'Music Station', port: 4300 },
+  { id: 'cloud', label: 'Cloud', port: 4200 },
 ];
 
 let config: DesktopConfig = { serverUrl: 'http://localhost:4000', closeToTray: true };

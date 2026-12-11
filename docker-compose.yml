@@ -7,6 +7,7 @@
 #  → Portail / connexion : http://<adresse-du-mini-pc>:4000
 #  → Videoclub           : http://<adresse-du-mini-pc>:4100
 #  → Music Station       : http://<adresse-du-mini-pc>:4300
+#  → Cloud               : http://<adresse-du-mini-pc>:4200
 #
 #  Alternative à l'installation native (scripts/install-zorin.sh).
 #
@@ -99,8 +100,31 @@ services:
     ports:
       - "4300:4300"
 
+  # ── Cloud ────────────────────────────────────────────────
+  cloud:
+    build: ./Digomis_cloud
+    container_name: digomis-cloud
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_cloud
+      AUTH_INTERNAL_URL: http://auth:4000
+      STORAGE_DIR: /storage
+      CACHE_DIR: /app/server/data/cache
+    volumes:
+      # Fichiers du Cloud (lecture ET écriture), à placer sur le gros disque.
+      - ${CLOUD_DIR:-./cloud-storage}:/storage
+      - cloud_data:/app/server/data
+    ports:
+      - "4200:4200"
+
 volumes:
   postgres_data:
   auth_keys:
   videoclub_data:
   music_data:
+  cloud_data:

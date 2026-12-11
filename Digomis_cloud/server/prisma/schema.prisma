@@ -1,0 +1,47 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // L'URL de connexion est dans prisma.config.ts (CLI) et src/config/db.ts (runtime).
+}
+
+// Les fichiers eux-mêmes vivent sur le disque (STORAGE_DIR), dans une
+// arborescence normale : la base ne garde que ce que le disque ne sait pas
+// dire (corbeille, liens de partage). Les utilisateurs sont dans Digomis Auth.
+
+// Élément mis à la corbeille : déplacé dans STORAGE_DIR/.trash/<id>.
+model TrashItem {
+  id           String   @id @default(uuid())
+  // Utilisateur qui a supprimé (seul lui voit l'élément dans sa corbeille)
+  userId       String
+  // "me" (espace privé de userId) ou "shared"
+  space        String
+  originalPath String
+  name         String
+  isDir        Boolean
+  size         BigInt
+  deletedAt    DateTime @default(now())
+
+  @@index([userId, deletedAt])
+}
+
+// Lien public vers un fichier ou un dossier.
+model ShareLink {
+  id        String    @id @default(uuid())
+  token     String    @unique
+  userId    String
+  ownerName String
+  space     String
+  path      String
+  isDir     Boolean
+  expiresAt DateTime?
+  downloads Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}

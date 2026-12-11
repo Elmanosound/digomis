@@ -18,6 +18,7 @@ APPS=(
   "Digomis_auth|digomis-auth|4000|digomis_auth"
   "Digomis_videoclub|digomis-videoclub|4100|digomis_videoclub"
   "Digomis_music_station|digomis-music|4300|digomis_music"
+  "Digomis_cloud|digomis-cloud|4200|digomis_cloud"
 )
 
 require_root() {
@@ -46,6 +47,9 @@ load_conf() {
   BACKUP_DIR="${BACKUP_DIR:-$INSTALL_DIR/backups}"
   BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
   OPEN_FIREWALL="${OPEN_FIREWALL:-yes}"
+  CLOUD_STORAGE_DIR="${CLOUD_STORAGE_DIR:-$INSTALL_DIR/cloud-storage}"
+  CLOUD_MAX_UPLOAD_MB="${CLOUD_MAX_UPLOAD_MB:-0}"
+  CLOUD_TRASH_DAYS="${CLOUD_TRASH_DAYS:-30}"
 }
 
 # Remplace (ou ajoute) KEY=valeur dans digomis.conf.
@@ -87,11 +91,16 @@ write_env_files() {
   local auth_env="$INSTALL_DIR/Digomis_auth/server/.env"
   local vc_env="$INSTALL_DIR/Digomis_videoclub/server/.env"
   local music_env="$INSTALL_DIR/Digomis_music_station/server/.env"
-  local stream_secret music_secret
+  local cloud_env="$INSTALL_DIR/Digomis_cloud/server/.env"
+  local stream_secret music_secret cloud_secret
   stream_secret="$(env_get "$vc_env" STREAM_SECRET)"
   [[ -n "$stream_secret" ]] || stream_secret="$(openssl rand -hex 32)"
   music_secret="$(env_get "$music_env" STREAM_SECRET)"
   [[ -n "$music_secret" ]] || music_secret="$(openssl rand -hex 32)"
+  cloud_secret="$(env_get "$cloud_env" FILE_SECRET)"
+  [[ -n "$cloud_secret" ]] || cloud_secret="$(openssl rand -hex 32)"
+  mkdir -p "$CLOUD_STORAGE_DIR"
+  chown "$APP_USER:$APP_USER" "$CLOUD_STORAGE_DIR"
 
   cat > "$auth_env" <<EOF
 # Généré par scripts/install-zorin.sh à partir de digomis.conf — ne pas éditer.
@@ -100,7 +109,7 @@ PORT=4000
 DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_auth
 REGISTRATION=${REGISTRATION}
 KEYS_DIR=${INSTALL_DIR}/Digomis_auth/server/data/keys
-APPS_ENABLED=videoclub,music
+APPS_ENABLED=videoclub,music,cloud
 COOKIE_SECURE=false
 EOF
 
@@ -132,8 +141,22 @@ DATA_DIR=${INSTALL_DIR}/Digomis_music_station/server/data
 STREAM_SECRET=${music_secret}
 EOF
 
-  chown "$APP_USER:$APP_USER" "$auth_env" "$vc_env" "$music_env"
-  chmod 600 "$auth_env" "$vc_env" "$music_env"
+  cat > "$cloud_env" <<EOF
+# Généré par scripts/install-zorin.sh à partir de digomis.conf — ne pas éditer.
+NODE_ENV=production
+PORT=4200
+DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_cloud
+AUTH_PORT=4000
+AUTH_INTERNAL_URL=http://localhost:4000
+STORAGE_DIR=${CLOUD_STORAGE_DIR}
+CACHE_DIR=${INSTALL_DIR}/Digomis_cloud/server/data/cache
+MAX_UPLOAD_MB=${CLOUD_MAX_UPLOAD_MB}
+TRASH_DAYS=${CLOUD_TRASH_DAYS}
+FILE_SECRET=${cloud_secret}
+EOF
+
+  chown "$APP_USER:$APP_USER" "$auth_env" "$vc_env" "$music_env" "$cloud_env"
+  chmod 600 "$auth_env" "$vc_env" "$music_env" "$cloud_env"
 }
 
 # npm ci + build + migrations pour une application.

@@ -28,6 +28,17 @@ MEDIA_ROOTS=/mnt,/media,/srv,/home
 # Rescan automatique des bibliothèques, en heures (0 = jamais)
 SCAN_INTERVAL_HOURS=6
 
+# ── Cloud (fichiers personnels et partagés) ────────────────────────────────
+# Dossier où sont rangés les fichiers du Cloud : mettez-le sur le gros disque
+# (ex. /mnt/media/Digomis Cloud). Vide = <dossier d'installation>/cloud-storage
+# Ces fichiers ne sont PAS inclus dans la sauvegarde quotidienne (trop volumineux) :
+# sauvegardez ce dossier sur un autre disque.
+CLOUD_STORAGE_DIR=
+# Taille maximale d'un fichier envoyé, en Mo (0 = illimitée)
+CLOUD_MAX_UPLOAD_MB=0
+# Jours de conservation dans la corbeille
+CLOUD_TRASH_DAYS=30
+
 # ── Comptes ──────────────────────────────────────────────────────────────────
 # first-user : seul le 1er compte (admin) s'inscrit seul, les autres sont créés
 #              par l'admin depuis le portail (recommandé)
@@ -47,5 +58,5 @@ BACKUP_DIR=
 BACKUP_RETENTION_DAYS=14
 
 # ── Pare-feu ─────────────────────────────────────────────────────────────────
-# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100, 4300) au réseau local
+# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100, 4200, 4300) au réseau local
 OPEN_FIREWALL=yes

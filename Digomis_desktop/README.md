@@ -1,10 +1,10 @@
 # Digomis Desktop
 
 Application de bureau (Electron) pour les applis Digomis du mini PC : une fenêtre
-dédiée au portail, au Videoclub et à Music Station, avec une icône dans la barre système.
+dédiée au portail et aux applis (Videoclub, Music Station, Cloud), avec une icône dans la barre système.
 
-Elle ne contient **aucun serveur** : les services `digomis-auth` et
-`digomis-videoclub` tournent en permanence sur le mini PC (systemd), et cette
+Elle ne contient **aucun serveur** : les services Digomis (`digomis-auth`,
+`digomis-videoclub`, `digomis-music`, `digomis-cloud`) tournent en permanence sur le mini PC (systemd), et cette
 appli n'est qu'une fenêtre vers eux. Les autres appareils de la maison peuvent
 toujours passer par un navigateur.
 
@@ -21,7 +21,7 @@ toujours passer par un navigateur.
 - `--hidden` : démarre directement réduit (utilisé pour le lancement avec la session).
 - Le lecteur intégré lit le H.264/AAC et le MKV (codecs de Chromium inclus).
 
-Raccourcis : `Ctrl+Home` portail, `Ctrl+1` Videoclub, `Ctrl+2` Music Station, `Alt+←` précédent, `F11` plein écran,
+Raccourcis : `Ctrl+Home` portail, `Ctrl+1` Videoclub, `Ctrl+2` Music Station, `Ctrl+3` Cloud, `Alt+←` précédent, `F11` plein écran,
 `Ctrl+R` recharger, `Ctrl+Q` quitter.
 
 ## Développement
