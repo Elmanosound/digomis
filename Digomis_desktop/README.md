@@ -17,6 +17,8 @@ toujours passer par un navigateur.
 - Serveur injoignable : l'écran propose de saisir l'adresse du mini PC (ex. `192.168.1.50`),
   enregistrée dans `~/.config/Digomis/config.json`. La même AppImage fonctionne donc
   sur n'importe quel PC Linux de la maison.
+- Sur un portable qui sort de la maison : saisir l'adresse Tailscale (`digomis.xxxx.ts.net`),
+  voir [docs/acces-distance.md](../docs/acces-distance.md).
 - Fermer la fenêtre la cache dans la barre système ; *Quitter* depuis l'icône.
 - `--hidden` : démarre directement réduit (utilisé pour le lancement avec la session).
 - Le lecteur intégré lit le H.264/AAC et le MKV (codecs de Chromium inclus).

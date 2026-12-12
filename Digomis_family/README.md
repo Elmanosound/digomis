@@ -27,7 +27,7 @@ Le rôle *admin* d'un groupe familial est indépendant du rôle *admin* de Digom
   a créé. Un compte recréé ensuite, même avec la même adresse, repart d'un profil neuf.
 - Photos et justificatifs sont dans `server/uploads`, **hors de la sauvegarde quotidienne**.
 - La localisation du navigateur demande HTTPS ou `localhost` : elle ne marche pas par
-  `http://<ip>:4400`.
+  `http://<ip>:4400`, mais marche par l'[accès à distance](../docs/acces-distance.md) (HTTPS).
 
 ## Développement
 

@@ -118,6 +118,7 @@ services:
       DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_cloud
       AUTH_INTERNAL_URL: http://auth:4000
       STORAGE_DIR: /storage
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
       CACHE_DIR: /app/server/data/cache
     volumes:
       # Fichiers du Cloud (lecture ET écriture), à placer sur le gros disque.

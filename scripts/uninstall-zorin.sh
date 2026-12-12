@@ -97,6 +97,12 @@ systemctl daemon-reload
 systemctl reset-failed >/dev/null 2>&1 || true
 log "Services Digomis arrêtés et retirés"
 
+# ── Accès à distance ─────────────────────────────────────────────────────────
+if command -v tailscale >/dev/null; then
+  remote_off
+  log "Accès à distance retiré (Tailscale lui-même reste installé)"
+fi
+
 # ── 2. Pare-feu ──────────────────────────────────────────────────────────────
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   for entry in "${APPS[@]}"; do

@@ -39,6 +39,8 @@ export const env = {
   // AUTH_URL / AUTH_LOGIN_URL / PORTAL_URL ne servent qu'à forcer une adresse
   // (ex. en dev, où le portail tourne sous Vite sur 4010).
   AUTH_PORT: int(process.env.AUTH_PORT, 4000),
+  // En HTTPS (accès à distance par Tailscale), le portail est sur ce port-ci.
+  AUTH_HTTPS_PORT: int(process.env.AUTH_HTTPS_PORT, 443),
   AUTH_URL: trimSlash(process.env.AUTH_URL || ''),
   AUTH_LOGIN_URL: trimSlash(process.env.AUTH_LOGIN_URL || ''),
   PORTAL_URL: trimSlash(process.env.PORTAL_URL || ''),

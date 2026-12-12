@@ -18,7 +18,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.set('trust proxy', 1);
 
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' } }));
+// Pas de HSTS : le même nom sert aussi en HTTP, sur les ports locaux.
+app.use(helmet({ strictTransportSecurity: false, contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' } }));
 // Les applis Digomis appellent /auth/refresh depuis leur propre origine,
 // avec le cookie de session : on autorise les applis de la même machine
 // (et ALLOWED_ORIGINS), jamais un site tiers.

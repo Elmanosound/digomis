@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { AppConfig } from '@digomis-family/shared';
 import { env } from '../config/env.js';
+import { browserAuthUrl } from '../utils/auth-url.js';
 import { lanHost } from '../utils/lan.js';
 import authRoutes from './auth.routes.js';
 import familyRoutes from './family.routes.js';
@@ -18,8 +19,7 @@ const router = Router();
 
 // Configuration publique lue par le client au démarrage.
 router.get('/config', (req, res) => {
-  // Même machine que celle que le navigateur utilise pour joindre cette appli.
-  const authUrl = env.AUTH_URL || `${req.protocol}://${req.hostname}:${env.AUTH_PORT}`;
+  const authUrl = browserAuthUrl(req);
   const config: AppConfig = {
     authUrl,
     authLoginUrl: env.AUTH_LOGIN_URL || `${authUrl}/login`,

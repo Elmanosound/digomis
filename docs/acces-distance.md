@@ -1,0 +1,103 @@
+# Accéder à Digomis hors de la maison
+
+Digomis utilise [Tailscale](https://tailscale.com) : un réseau privé chiffré entre vos appareils
+et le mini PC. **Aucun port à ouvrir sur la box, rien n'est visible sur Internet.**
+L'offre gratuite (usage personnel) va jusqu'à 6 personnes, sans limite d'appareils personnels.
+
+```
+ Téléphone en 4G ──┐
+                   ├── réseau Tailscale (chiffré) ── mini PC ── Digomis
+ PC portable ──────┘
+```
+
+## 1. Sur le mini PC (une seule fois)
+
+```bash
+cd /opt/digomis
+sudo bash scripts/remote-access.sh on
+```
+
+Le script installe Tailscale puis affiche un lien : ouvrez-le pour relier le mini PC à votre
+compte (Google, Microsoft, Apple, GitHub…). Si Tailscale demande ensuite d'**activer HTTPS**,
+ouvrez le second lien et acceptez. À la fin, le script affiche vos adresses :
+
+| Appli | Adresse à distance |
+|---|---|
+| **Portail** | `https://digomis.<votre-réseau>.ts.net` |
+| Videoclub | même adresse, port `8100` |
+| Cloud | même adresse, port `8200` |
+| Music Station | même adresse, port `8300` |
+| Family | même adresse, port `8400` |
+
+Seule l'adresse du portail est à retenir : il mène aux autres applis.
+
+> **À faire tout de suite : empêcher la déconnexion automatique.** Par défaut, Tailscale demande
+> de reconnecter chaque machine au bout de quelques mois. Pour ne pas perdre l'accès en voyage :
+> [console Tailscale → Machines](https://login.tailscale.com/admin/machines) → `digomis` →
+> menu **⋯** → **Disable key expiry**.
+
+Les certificats HTTPS sont inscrits dans un registre public : le **nom** de la machine et celui
+de votre réseau y apparaissent (pas son contenu, et l'adresse reste inaccessible aux autres).
+Pour changer `digomis`, modifiez `REMOTE_NAME` dans `digomis.conf` avant le premier lancement.
+
+## 2. Sur chaque téléphone ou ordinateur
+
+1. Installez l'appli Tailscale (App Store, Play Store, ou <https://tailscale.com/download>).
+2. Connectez-vous :
+   - **vos appareils** : avec le même compte que le mini PC ;
+   - **un proche** : invitez-le d'abord dans la
+     [console → Users](https://login.tailscale.com/admin/users), puis il se connecte avec son
+     propre compte.
+3. Ouvrez l'adresse du portail, connectez-vous à Digomis, et ajoutez la page à l'écran d'accueil.
+
+Une personne invitée peut joindre le mini PC, pas seulement Digomis : n'invitez que des gens de
+confiance. Elle a toujours besoin d'un compte Digomis pour entrer dans les applis.
+
+**Appli de bureau sur un portable :** au premier lancement, saisissez
+`digomis.<votre-réseau>.ts.net` comme adresse du mini PC. Elle marche aussi à la maison.
+
+## Bon à savoir
+
+- L'adresse `https://…ts.net` marche à la maison comme dehors, tant que Tailscale est actif sur
+  l'appareil. Les adresses habituelles (`http://192.168…:4000`) continuent de marcher à la maison.
+- La **localisation** de Family demande HTTPS : elle fonctionne avec cette adresse sur un
+  téléphone, pas avec `http://192.168…`.
+- À distance, la vitesse dépend du débit **montant** de votre connexion. Un film très lourd lu
+  tel quel peut saccader en 4G.
+- Les réglages survivent aux redémarrages et à `update-zorin.sh`.
+
+## Envoyer un lien du Cloud à quelqu'un sans Tailscale (facultatif)
+
+Par défaut, un lien de partage ne s'ouvre qu'à la maison ou sur votre réseau Tailscale. Pour qu'il
+marche partout :
+
+```bash
+sudo bash scripts/remote-access.sh public-on
+```
+
+Seules les pages `/s/…` du Cloud deviennent visibles sur Internet (fonction *Funnel* de Tailscale).
+Le portail, vos fichiers et les autres applis restent privés. À savoir avant d'accepter :
+
+- **toute personne ayant un lien** peut télécharger son contenu, y compris les liens déjà créés :
+  donnez-leur une date d'expiration et supprimez ceux qui ne servent plus ;
+- le débit est limité par Tailscale : pratique pour des photos, lent pour un film ;
+- recopiez les liens depuis **Cloud → Partages** : leur adresse a changé.
+
+Pour refermer : `sudo bash scripts/remote-access.sh public-off`.
+
+## Commandes
+
+```bash
+sudo bash scripts/remote-access.sh status   # adresses, état, ce qui est public
+sudo bash scripts/remote-access.sh off      # couper l'accès à distance (la maison continue)
+```
+
+## Dépannage
+
+| Symptôme | Piste |
+|---|---|
+| L'adresse ne s'ouvre pas sur le téléphone | Tailscale est-il activé (interrupteur) et connecté au même réseau ? |
+| Erreur de certificat juste après `on` | Attendez quelques minutes, puis `status` |
+| « Pas de nom de machine » | Activez **MagicDNS** dans la [console → DNS](https://login.tailscale.com/admin/dns) |
+| Plus d'accès après quelques mois | Connexion expirée : `sudo tailscale up` sur le mini PC, puis *Disable key expiry* |
+| Un port HTTPS « sert déjà à autre chose » | `tailscale serve status` montre quoi ; Digomis n'écrase jamais un réglage existant |

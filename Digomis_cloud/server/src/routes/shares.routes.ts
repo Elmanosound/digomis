@@ -8,6 +8,7 @@ import type { PublicShare, ShareLink, SpaceId } from '@digomis-cloud/shared';
 import { prisma } from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { HttpError, notFound } from '../utils/errors.js';
+import { shareUrl } from '../utils/share-url.js';
 import { newShareToken } from '../utils/file-token.js';
 import { assertSpace, normalizeVirtual, resolveInSpace } from '../utils/paths.js';
 import { kindOf, statEntry } from '../services/storage.js';
@@ -17,9 +18,6 @@ import type { ShareLink as ShareRow } from '../generated/prisma/client.js';
 
 export const sharesRouter = Router();
 export const publicRouter = Router();
-
-/** Adresse publique du lien, sur la même machine que celle utilisée par le navigateur. */
-const shareUrl = (req: Request, token: string) => `${req.protocol}://${req.get('host')}/s/${token}`;
 
 function toDto(req: Request, s: ShareRow): ShareLink {
   return {

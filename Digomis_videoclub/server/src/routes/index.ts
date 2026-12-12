@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { AppConfig } from '@digomis-videoclub/shared';
 import { env, tmdbEnabled } from '../config/env.js';
+import { browserAuthUrl } from '../utils/auth-url.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { badRequest } from '../utils/errors.js';
 import { getCachedImage, isValidImage } from '../services/images.js';
@@ -13,9 +14,7 @@ const router = Router();
 // Configuration publique lue par le client au démarrage : évite de devoir
 // recompiler le front quand l'adresse du NAS change.
 router.get('/config', (req, res) => {
-  // Même machine que celle que le navigateur utilise pour joindre le Videoclub.
-  const sameHost = `${req.protocol}://${req.hostname}:${env.AUTH_PORT}`;
-  const authUrl = env.AUTH_URL || sameHost;
+  const authUrl = browserAuthUrl(req);
   const config: AppConfig = {
     authUrl,
     authLoginUrl: env.AUTH_LOGIN_URL || `${authUrl}/login`,

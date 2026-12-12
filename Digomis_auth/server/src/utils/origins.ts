@@ -19,7 +19,7 @@ export function isTrustedOrigin(origin: string | undefined, req: Request): boole
   }
 }
 
-/** URL d'une appli Digomis sur la même machine que la requête. */
-export function sameHostUrl(req: Request, port: number): string {
-  return `${req.protocol}://${req.hostname}:${port}`;
+/** URL d'une appli Digomis sur la même machine que la requête (en HTTPS : accès à distance). */
+export function sameHostUrl(req: Pick<Request, 'protocol' | 'hostname'>, app: { port: number; httpsPort: number }): string {
+  return `${req.protocol}://${req.hostname}:${req.protocol === 'https' ? app.httpsPort : app.port}`;
 }

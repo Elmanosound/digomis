@@ -96,6 +96,11 @@ Depuis les autres appareils : `http://<ip-du-mini-pc>:4000` (portail) ou
 `:4100` (Videoclub), `:4200` (Cloud), `:4300` (Music Station) ou `:4400` (Family). L'appli de bureau peut aussi être copiée sur un
 autre PC Linux : au premier lancement, indiquez-lui l'adresse du mini PC.
 
+## Hors de la maison
+
+`sudo bash scripts/remote-access.sh on` ouvre Digomis à vos appareils par Tailscale, sans toucher
+à la box. Guide : [acces-distance.md](acces-distance.md).
+
 ## Au quotidien
 
 ```bash

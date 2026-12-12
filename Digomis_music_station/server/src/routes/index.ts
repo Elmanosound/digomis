@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { AppConfig } from '@digomis-music/shared';
 import { env } from '../config/env.js';
+import { browserAuthUrl } from '../utils/auth-url.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import catalogRoutes from './catalog.routes.js';
 import meRoutes from './me.routes.js';
@@ -12,7 +13,7 @@ const router = Router();
 // Configuration publique : l'auth est sur la même machine que celle que le
 // navigateur utilise pour joindre Music Station.
 router.get('/config', (req, res) => {
-  const authUrl = env.AUTH_URL || `${req.protocol}://${req.hostname}:${env.AUTH_PORT}`;
+  const authUrl = browserAuthUrl(req);
   const config: AppConfig = {
     authUrl,
     authLoginUrl: env.AUTH_LOGIN_URL || `${authUrl}/login`,

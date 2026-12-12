@@ -33,6 +33,8 @@ export const env = {
   // Par défaut, l'auth est cherchée sur la même machine que Music Station
   // (même hôte que celui utilisé par le navigateur), au port AUTH_PORT.
   AUTH_PORT: int(process.env.AUTH_PORT, 4000),
+  // En HTTPS (accès à distance par Tailscale), le portail est sur ce port-ci.
+  AUTH_HTTPS_PORT: int(process.env.AUTH_HTTPS_PORT, 443),
   AUTH_URL: trimSlash(process.env.AUTH_URL || ''),
   AUTH_LOGIN_URL: trimSlash(process.env.AUTH_LOGIN_URL || ''),
   PORTAL_URL: trimSlash(process.env.PORTAL_URL || ''),

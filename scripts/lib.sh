@@ -22,6 +22,56 @@ APPS=(
   "Digomis_family|digomis-family|4400|digomis_family"
 )
 
+# ── Accès à distance (Tailscale, scripts/remote-access.sh) ───────────────────
+# Tailscale ne peut pas réutiliser un port déjà occupé par une appli : chacune a
+# donc un second port, en HTTPS. Mêmes valeurs dans Digomis_auth (config/env.ts).
+https_port() { if [[ "$1" == 4000 ]]; then echo 443; else echo $(( $1 + 4000 )); fi; }
+# Seuls chemins du Cloud ouverts à Internet par « public-on ».
+PUBLIC_SHARES_PORT=8443
+PUBLIC_SHARES_PATHS=(/s /assets /favicon.svg /api/v1/public)
+
+# ts_info state|name|ip|expiry : lit l'état de Tailscale.
+ts_info() {
+  { tailscale status --json 2>/dev/null || true; } | node -e '
+    let s = {}; try { s = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch {}
+    const self = s.Self ?? {};
+    console.log({
+      state: s.BackendState ?? "",
+      name: (self.DNSName ?? "").replace(/\.$/, ""),
+      ip: self.TailscaleIPs?.[0] ?? "",
+      expiry: self.KeyExpiry ? new Date(self.KeyExpiry).toLocaleDateString("fr-FR") : "",
+    }[process.argv[1]]);' "$1"
+}
+
+# serve_owner PORT : free (libre), ours (Digomis) ou other (autre usage, ne pas toucher).
+serve_owner() {
+  local ports=() port
+  for entry in "${APPS[@]}"; do IFS='|' read -r _ _ port _ <<<"$entry"; ports+=("$port"); done
+  { tailscale serve status --json 2>/dev/null || true; } | node -e '
+    const [port, ...ours] = process.argv.slice(1);
+    let s = {}; try { s = JSON.parse(require("fs").readFileSync(0, "utf8")) ?? {}; } catch {}
+    const web = Object.entries(s.Web ?? {}).filter(([host]) => host.endsWith(":" + port));
+    const targets = web.flatMap(([, w]) => Object.values(w.Handlers ?? {}).map((h) => h.Proxy ?? ""));
+    const mine = (t) => ours.some((p) => new RegExp("^http://127\\.0\\.0\\.1:" + p + "(/|$)").test(t));
+    console.log(targets.length ? (targets.every(mine) ? "ours" : "other") : s.TCP?.[port] ? "other" : "free");' "$1" "${ports[@]}"
+}
+
+# Retire de Tailscale ce que Digomis y a publié, et rien d'autre.
+remote_off() {
+  local port
+  command -v tailscale >/dev/null && command -v node >/dev/null || return 0
+  if [[ "$(serve_owner "$PUBLIC_SHARES_PORT")" == "ours" ]]; then
+    tailscale funnel --yes --https="$PUBLIC_SHARES_PORT" off >/dev/null || warn "Port $PUBLIC_SHARES_PORT non retiré de Tailscale"
+  fi
+  for entry in "${APPS[@]}"; do
+    IFS='|' read -r _ _ port _ <<<"$entry"
+    port="$(https_port "$port")"
+    if [[ "$(serve_owner "$port")" == "ours" ]]; then
+      tailscale serve --yes --https="$port" off >/dev/null || warn "Port $port non retiré de Tailscale"
+    fi
+  done
+}
+
 require_root() {
   [[ $EUID -eq 0 ]] || error "Lancez ce script avec sudo : sudo bash $0"
 }
@@ -54,6 +104,8 @@ load_conf() {
   CLOUD_STORAGE_DIR="${CLOUD_STORAGE_DIR:-$INSTALL_DIR/cloud-storage}"
   CLOUD_MAX_UPLOAD_MB="${CLOUD_MAX_UPLOAD_MB:-0}"
   CLOUD_TRASH_DAYS="${CLOUD_TRASH_DAYS:-30}"
+  REMOTE_NAME="${REMOTE_NAME:-digomis}"
+  PUBLIC_SHARE_URL="${PUBLIC_SHARE_URL:-}"
 }
 
 # Remplace (ou ajoute) KEY=valeur dans digomis.conf.
@@ -163,6 +215,8 @@ CACHE_DIR=${INSTALL_DIR}/Digomis_cloud/server/data/cache
 MAX_UPLOAD_MB=${CLOUD_MAX_UPLOAD_MB}
 TRASH_DAYS=${CLOUD_TRASH_DAYS}
 FILE_SECRET=${cloud_secret}
+PUBLIC_SHARE_URL=${PUBLIC_SHARE_URL}
+PUBLIC_HOST=${PUBLIC_HOST:-}
 EOF
 
   cat > "$family_env" <<EOF

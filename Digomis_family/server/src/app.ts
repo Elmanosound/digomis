@@ -27,8 +27,9 @@ app.set('trust proxy', 1);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
-    // CSP is handled by Caddy (Caddyfile) — disable here to avoid conflicts.
     contentSecurityPolicy: false,
+    // Pas de HSTS : le même nom sert aussi en HTTP, sur les ports locaux.
+    strictTransportSecurity: false,
   }),
 );
 // En production, le client est servi par ce serveur : aucune autre origine n'est admise.

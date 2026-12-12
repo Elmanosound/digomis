@@ -24,12 +24,22 @@ export const env = {
 
   // ── Digomis Auth ─────────────────────────────────────────────
   AUTH_PORT: int(process.env.AUTH_PORT, 4000),
+  // En HTTPS (accès à distance par Tailscale), le portail est sur ce port-ci.
+  AUTH_HTTPS_PORT: int(process.env.AUTH_HTTPS_PORT, 443),
   AUTH_URL: trimSlash(process.env.AUTH_URL || ''),
   AUTH_LOGIN_URL: trimSlash(process.env.AUTH_LOGIN_URL || ''),
   PORTAL_URL: trimSlash(process.env.PORTAL_URL || ''),
   AUTH_INTERNAL_URL: trimSlash(
     process.env.AUTH_INTERNAL_URL || process.env.AUTH_URL || `http://localhost:${int(process.env.AUTH_PORT, 4000)}`,
   ),
+
+  // ── Liens de partage ─────────────────────────────────────────
+  // Adresse publique (Internet) des liens, si scripts/remote-access.sh les a
+  // ouverts : https://<nom>.ts.net:8443. Vide = adresse utilisée par le navigateur.
+  PUBLIC_SHARE_URL: trimSlash(process.env.PUBLIC_SHARE_URL || ''),
+  // Adresse à mettre dans les liens créés depuis « localhost » (appli de bureau).
+  // Vide = première adresse IPv4 du réseau local.
+  PUBLIC_HOST: process.env.PUBLIC_HOST || '',
 
   // ── Stockage ─────────────────────────────────────────────────
   // Dossier où sont rangés les fichiers :

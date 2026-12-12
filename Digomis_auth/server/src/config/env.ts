@@ -51,12 +51,14 @@ export const env = {
   // Applications du portail. Par défaut, une appli activée est cherchée sur la
   // même machine que le portail, à son port (http://<hôte>:4100…). Une URL
   // explicite (VIDEOCLUB_URL…) remplace ce calcul et active l'appli.
+  // httpsPort : port de l'appli en HTTPS, quand on passe par Tailscale
+  // (scripts/remote-access.sh). Il doit différer du port local, déjà occupé.
   APPS_ENABLED: list(process.env.APPS_ENABLED ?? 'videoclub,music,cloud,family'),
   APPS: {
-    videoclub: { url: process.env.VIDEOCLUB_URL || '', port: int(process.env.VIDEOCLUB_PORT, 4100) },
-    cloud: { url: process.env.CLOUD_URL || '', port: int(process.env.CLOUD_PORT, 4200) },
-    music: { url: process.env.MUSIC_STATION_URL || '', port: int(process.env.MUSIC_STATION_PORT, 4300) },
-    family: { url: process.env.FAMILY_URL || '', port: int(process.env.FAMILY_PORT, 4400) },
+    videoclub: { url: process.env.VIDEOCLUB_URL || '', port: int(process.env.VIDEOCLUB_PORT, 4100), httpsPort: int(process.env.VIDEOCLUB_HTTPS_PORT, 8100) },
+    cloud: { url: process.env.CLOUD_URL || '', port: int(process.env.CLOUD_PORT, 4200), httpsPort: int(process.env.CLOUD_HTTPS_PORT, 8200) },
+    music: { url: process.env.MUSIC_STATION_URL || '', port: int(process.env.MUSIC_STATION_PORT, 4300), httpsPort: int(process.env.MUSIC_STATION_HTTPS_PORT, 8300) },
+    family: { url: process.env.FAMILY_URL || '', port: int(process.env.FAMILY_PORT, 4400), httpsPort: int(process.env.FAMILY_HTTPS_PORT, 8400) },
   },
 
   CLIENT_DIST_PATH: process.env.CLIENT_DIST_PATH || undefined,

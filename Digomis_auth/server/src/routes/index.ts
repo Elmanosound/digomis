@@ -35,9 +35,9 @@ router.get('/apps', requireAuth, (req, res) => {
     { id: 'family', name: 'Family', description: 'Agenda, listes, budget et repas', ...env.APPS.family },
   ];
   res.json({
-    apps: catalog.map(({ port, url, ...a }) => {
+    apps: catalog.map(({ port, httpsPort, url, ...a }) => {
       const available = Boolean(url) || env.APPS_ENABLED.includes(a.id);
-      return { ...a, available, url: url || (available ? sameHostUrl(req, port) : '') };
+      return { ...a, available, url: url || (available ? sameHostUrl(req, { port, httpsPort }) : '') };
     }),
   });
 });
