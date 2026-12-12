@@ -3,9 +3,11 @@ import { connectDB, disconnectDB } from './config/db.js';
 import { env, tmdbEnabled } from './config/env.js';
 import { logger } from './config/logger.js';
 import { startScan } from './services/scanner.js';
+import { detectTools, stopAllJobs } from './services/ffmpeg.js';
 
 async function start() {
   await connectDB();
+  await detectTools();
 
   const server = app.listen(env.PORT, () => {
     logger.info(
@@ -22,6 +24,7 @@ async function start() {
 
   const shutdown = async () => {
     logger.info('Arrêt…');
+    stopAllJobs();
     server.close();
     await disconnectDB();
     process.exit(0);

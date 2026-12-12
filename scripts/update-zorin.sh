@@ -29,6 +29,7 @@ step "Sauvegarde avant mise à jour"
 bash "$SCRIPT_DIR/backup.sh" || warn "Sauvegarde impossible, on continue"
 
 step "Build et migrations"
+install_media_tools
 write_env_files
 for entry in "${APPS[@]}"; do
   IFS='|' read -r dir _ _ _ <<<"$entry"

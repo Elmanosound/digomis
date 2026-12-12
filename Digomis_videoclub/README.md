@@ -4,7 +4,7 @@ Médiathèque films et séries du NAS : scan des dossiers, fiches et affiches TM
 lecture dans le navigateur avec reprise, sous-titres, « épisode suivant ».
 Les comptes viennent de [Digomis Auth](../Digomis_auth) (voir le [README général](../README.md)).
 
-## Fonctionnalités (v0.1)
+## Fonctionnalités (v0.2)
 
 - **Bibliothèques** (admin) : dossiers du NAS de type *Films* ou *Séries*, choisis avec un
   explorateur de dossiers ; rescan manuel ou automatique (`SCAN_INTERVAL_HOURS`).
@@ -13,9 +13,12 @@ Les comptes viennent de [Digomis Auth](../Digomis_auth) (voir le [README génér
   avec correction manuelle depuis la fiche (« Corriger la fiche »). Affiches mises en cache
   sur le NAS (`DATA_DIR/images`).
 - **Lecture directe** (requêtes HTTP Range) via des liens signés valables 8 h, limités à un média.
+- **Conversion à la volée** (ffmpeg) des fichiers que le navigateur ne lit pas, avec avance rapide,
+  choix de la **langue audio** (VF / VO) et **sous-titres intégrés** au MKV (texte affiché,
+  image incrustée).
 - **Reprise de lecture** par utilisateur, « Reprendre la lecture » sur l'accueil,
   marquer vu / non vu, prochain épisode d'une série.
-- **Sous-titres** externes `.srt` / `.vtt` posés à côté de la vidéo
+- **Sous-titres** intégrés au fichier, ou externes `.srt` / `.vtt` posés à côté de la vidéo
   (`Film.fr.srt`, `Film.en.forced.srt`), convertis en WebVTT, encodage Windows-1252 géré.
 - Recherche, filtres par genre, tris (ajout, titre, année, note).
 
@@ -38,15 +41,19 @@ d'épisode lisible sont signalés en avertissement à la fin du scan.
 
 ## Formats lus
 
-La v0.1 ne transcode pas : le navigateur lit le fichier tel quel.
+Le navigateur indique au serveur ce qu'il sait lire ; le serveur analyse le fichier
+(`ffprobe`) et choisit le mode le moins coûteux :
 
-| Fichier | Résultat |
-|---|---|
-| MP4 / M4V (H.264 + AAC) | ✅ partout |
-| WebM (VP9/AV1 + Opus) | ✅ partout |
-| MKV (H.264 + AAC) | ✅ Chrome / Edge, ❌ Safari |
-| MKV avec son AC3/DTS ou vidéo HEVC | ❌ message explicatif → transcodage prévu |
-| AVI, WMV, MPEG-TS | ❌ en général |
+| Mode | Quand | Coût pour le mini PC |
+|---|---|---|
+| **Direct** | MP4/WebM, ou MKV lu par le navigateur, en H.264/VP9/AV1 + AAC/MP3/Opus | aucun |
+| **Conversion légère** (remux) | image lisible mais son DTS/AC3/TrueHD, format MKV/AVI non lu, autre piste audio choisie | très faible : l'image est recopiée, seul le son passe en AAC stéréo |
+| **Conversion complète** | HEVC (si le navigateur ne le lit pas), H.264 10 bits, MPEG-4/DivX, VC-1, MPEG-2, sous-titre image incrusté | l'image est recalculée en H.264 (1080p max), par la puce graphique (VAAPI) si possible |
+
+Si une lecture directe échoue quand même, le lecteur bascule tout seul en conversion.
+Le flux converti ne se rembobine pas : un saut relance ffmpeg au point voulu (sur une
+image clé en remux, d'où l'adresse `/seek`), et le lecteur affiche le temps réel du film.
+Sans ffmpeg installé, seule la lecture directe fonctionne (message explicatif sinon).
 
 ## Configuration
 
@@ -57,13 +64,17 @@ Voir [`.env.example`](.env.example). Points importants :
 - `AUTH_INTERNAL_URL` : adresse de l'auth **vue par ce serveur** (Docker : `http://auth:4000`).
 - `TMDB_API_KEY` : clé gratuite sur themoviedb.org. Sans clé, les titres viennent des noms de fichiers.
 - `MEDIA_ROOTS` : limite les dossiers que l'admin peut indexer ou parcourir (Docker : `/media`).
+- `TRANSCODE_HWACCEL` (`auto`), `TRANSCODE_MAX_HEIGHT` (1080), `TRANSCODE_MAX_JOBS` (3) : conversion.
+  Au démarrage, le journal indique si la conversion passe par la puce graphique ou le processeur.
 
 ## Structure
 
 ```
 server/src/
   routes/catalog.routes.ts   accueil, films, séries, genres
-  routes/playback.routes.ts  liens signés, flux vidéo, sous-titres, progression
+  routes/playback.routes.ts  liens signés, flux direct ou converti, sous-titres, progression
+  services/playback-plan.ts  choix direct / remux / conversion, commande ffmpeg (+ tests)
+  services/ffmpeg.ts         détection, ffprobe, processus ffmpeg, sous-titres intégrés
   routes/admin.routes.ts     bibliothèques, scans, explorateur, identification TMDB
   services/scanner.ts        parcours des dossiers, création/suppression des entrées
   services/metadata.ts       application des fiches TMDB
@@ -75,6 +86,6 @@ shared/src/index.ts          types de l'API partagés client/serveur
 
 ```bash
 npm run dev     # API :4100 + client :4110
-npm test        # tests du parseur de noms de fichiers
+npm test        # tests du parseur de noms et du choix de lecture
 npm run build   # build de production (le serveur sert ensuite le client)
 ```

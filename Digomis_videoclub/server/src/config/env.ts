@@ -66,6 +66,22 @@ export const env = {
   STREAM_SECRET: process.env.STREAM_SECRET || '',
 
   CLIENT_DIST_PATH: process.env.CLIENT_DIST_PATH || undefined,
+
+  // ── Conversion à la volée (ffmpeg) ───────────────────────────
+  // Pour les fichiers que le navigateur ne sait pas lire (MKV avec son DTS/AC3,
+  // HEVC, AVI…). Sans ffmpeg installé, seule la lecture directe est possible.
+  FFMPEG_PATH: process.env.FFMPEG_PATH || 'ffmpeg',
+  FFPROBE_PATH: process.env.FFPROBE_PATH || 'ffprobe',
+  // auto : utilise la puce graphique (VAAPI, Intel/AMD sous Linux) si elle
+  // fonctionne, sinon le processeur. vaapi | none pour forcer.
+  TRANSCODE_HWACCEL: (process.env.TRANSCODE_HWACCEL || 'auto') as 'auto' | 'vaapi' | 'none',
+  VAAPI_DEVICE: process.env.VAAPI_DEVICE || '/dev/dri/renderD128',
+  // Préréglage x264 (processeur) : ultrafast … veryfast … medium. Plus rapide = moins de calcul.
+  TRANSCODE_PRESET: process.env.TRANSCODE_PRESET || 'veryfast',
+  // Hauteur maximale de l'image convertie (1080 = Full HD, 720 pour un petit processeur).
+  TRANSCODE_MAX_HEIGHT: int(process.env.TRANSCODE_MAX_HEIGHT, 1080),
+  // Conversions simultanées au maximum (toute la famille confondue).
+  TRANSCODE_MAX_JOBS: int(process.env.TRANSCODE_MAX_JOBS, 3),
 };
 
 export const tmdbEnabled = Boolean(env.TMDB_API_KEY || env.TMDB_READ_TOKEN);

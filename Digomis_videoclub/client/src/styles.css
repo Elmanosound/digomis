@@ -57,3 +57,11 @@
     display: none;
   }
 }
+
+/* Sous-titres lisibles sur un téléviseur comme sur un écran de PC. */
+video::cue {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: clamp(16px, 2.6vw, 40px);
+  line-height: 1.3;
+}

@@ -41,6 +41,9 @@ load_conf() {
   MEDIA_ROOTS="${MEDIA_ROOTS:-/mnt,/media,/srv,/home}"
   TMDB_LANGUAGE="${TMDB_LANGUAGE:-fr-FR}"
   SCAN_INTERVAL_HOURS="${SCAN_INTERVAL_HOURS:-6}"
+  TRANSCODE_HWACCEL="${TRANSCODE_HWACCEL:-auto}"
+  TRANSCODE_MAX_HEIGHT="${TRANSCODE_MAX_HEIGHT:-1080}"
+  TRANSCODE_MAX_JOBS="${TRANSCODE_MAX_JOBS:-3}"
   REGISTRATION="${REGISTRATION:-first-user}"
   INSTALL_DESKTOP="${INSTALL_DESKTOP:-yes}"
   DESKTOP_AUTOSTART="${DESKTOP_AUTOSTART:-no}"
@@ -126,6 +129,11 @@ MEDIA_ROOTS=${MEDIA_ROOTS}
 SCAN_INTERVAL_HOURS=${SCAN_INTERVAL_HOURS}
 DATA_DIR=${INSTALL_DIR}/Digomis_videoclub/server/data
 STREAM_SECRET=${stream_secret}
+FFMPEG_PATH=/usr/bin/ffmpeg
+FFPROBE_PATH=/usr/bin/ffprobe
+TRANSCODE_HWACCEL=${TRANSCODE_HWACCEL}
+TRANSCODE_MAX_HEIGHT=${TRANSCODE_MAX_HEIGHT}
+TRANSCODE_MAX_JOBS=${TRANSCODE_MAX_JOBS}
 EOF
 
   cat > "$music_env" <<EOF
@@ -157,6 +165,24 @@ EOF
 
   chown "$APP_USER:$APP_USER" "$auth_env" "$vc_env" "$music_env" "$cloud_env"
   chmod 600 "$auth_env" "$vc_env" "$music_env" "$cloud_env"
+}
+
+# ffmpeg (conversion des vidéos) et, si possible, l'accélération par la puce graphique.
+install_media_tools() {
+  if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+    apt-get update -qq
+    apt-get install -y -qq ffmpeg >/dev/null
+  fi
+  log "ffmpeg $(ffmpeg -version 2>/dev/null | head -1 | awk '{print $3}')"
+  if [[ "$TRANSCODE_HWACCEL" != "none" ]] && ls /dev/dri/renderD* >/dev/null 2>&1; then
+    # Pilotes VAAPI : Intel récent (iHD) et AMD (mesa). Absents des dépôts ? Tant pis : le processeur prend le relais.
+    apt-get install -y -qq intel-media-va-driver mesa-va-drivers vainfo >/dev/null 2>&1 || true
+    # Accès à la puce graphique pour l'utilisateur des services.
+    for g in video render; do
+      getent group "$g" >/dev/null && usermod -aG "$g" "$APP_USER"
+    done
+    log "Puce graphique détectée : conversion accélérée si le pilote la prend en charge"
+  fi
 }
 
 # npm ci + build + migrations pour une application.

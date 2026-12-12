@@ -28,6 +28,16 @@ MEDIA_ROOTS=/mnt,/media,/srv,/home
 # Rescan automatique des bibliothèques, en heures (0 = jamais)
 SCAN_INTERVAL_HOURS=6
 
+# Conversion à la volée des vidéos que le navigateur ne sait pas lire
+# (MKV avec son DTS/AC3, HEVC, AVI…), faite par ffmpeg (installé par le script).
+# auto : utilise la puce graphique du mini PC (Intel/AMD, VAAPI) si elle
+#        fonctionne, sinon le processeur · none : toujours le processeur
+TRANSCODE_HWACCEL=auto
+# Hauteur maximale de l'image convertie : 1080 (Full HD) ou 720 pour un petit processeur
+TRANSCODE_MAX_HEIGHT=1080
+# Conversions simultanées au maximum
+TRANSCODE_MAX_JOBS=3
+
 # ── Cloud (fichiers personnels et partagés) ────────────────────────────────
 # Dossier où sont rangés les fichiers du Cloud : mettez-le sur le gros disque
 # (ex. /mnt/media/Digomis Cloud). Vide = <dossier d'installation>/cloud-storage

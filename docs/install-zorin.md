@@ -125,7 +125,8 @@ Node.js et PostgreSQL restent installés.
 | Symptôme | Piste |
 |---|---|
 | Le Videoclub ne voit pas un dossier | Dossier hors de `MEDIA_ROOTS`, disque non monté, ou droits de lecture manquants pour l'utilisateur des services |
-| « Lecture impossible » sur une vidéo | Format non lu par le navigateur (MKV avec son DTS/AC3, HEVC…) : le transcodage arrivera plus tard |
+| « Lecture impossible » sur une vidéo | Vérifier que ffmpeg est installé (`ffmpeg -version`, sinon `sudo bash scripts/update-zorin.sh`), puis `sudo journalctl -u digomis-videoclub -n 50` |
+| Vidéo convertie saccadée | Processeur trop juste : mettre `TRANSCODE_MAX_HEIGHT=720` dans `digomis.conf` puis relancer `update-zorin.sh`. Le journal du Videoclub indique au démarrage si la puce graphique (VAAPI) est utilisée |
 | L'appli de bureau ne démarre pas | `sudo apt install libfuse2t64` (Zorin 18) ou `libfuse2` (Zorin 17) |
 | Boucle sur la page de connexion | Ouvrez portail et Videoclub avec la **même** adresse (toutes deux en `localhost`, ou toutes deux en IP) |
 | Un appareil n'accède pas au mini PC | Pare-feu : `sudo ufw allow 4000/tcp && sudo ufw allow 4100/tcp` |

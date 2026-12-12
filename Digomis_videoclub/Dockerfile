@@ -6,7 +6,8 @@
 
 FROM node:24-alpine AS base
 WORKDIR /app
-RUN apk add --no-cache openssl tini wget
+# ffmpeg : conversion à la volée des vidéos que le navigateur ne lit pas.
+RUN apk add --no-cache openssl tini wget ffmpeg
 
 # ─── Dépendances ────────────────────────────────────────────
 FROM base AS deps

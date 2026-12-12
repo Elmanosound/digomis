@@ -52,6 +52,7 @@ step "2/8 — Paquets système"
 apt-get update -qq
 apt-get install -y -qq curl ca-certificates git openssl build-essential >/dev/null
 log "Paquets de base installés"
+install_media_tools
 
 # ── 3. Node.js 24 ────────────────────────────────────────────────────────────
 step "3/8 — Node.js 24 LTS"

@@ -17,11 +17,12 @@ export async function signStreamToken(userId: string, kind: MediaKind, id: strin
     .sign(secret);
 }
 
-export async function verifyStreamToken(token: string, kind: string, id: string): Promise<boolean> {
+/** Renvoie l'id de l'utilisateur si le lien est valide pour ce média, sinon null. */
+export async function verifyStreamToken(token: string, kind: string, id: string): Promise<string | null> {
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
-    return payload.kind === kind && payload.mid === id;
+    return payload.kind === kind && payload.mid === id && payload.sub ? payload.sub : null;
   } catch {
-    return false;
+    return null;
   }
 }

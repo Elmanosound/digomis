@@ -132,13 +132,79 @@ export interface Paginated<T> {
   pageSize: number;
 }
 
+/** Ce que le navigateur sait lire en plus du socle (H.264/VP9 + AAC/MP3/Opus). */
+export interface ClientCaps {
+  hevc?: boolean;
+  av1?: boolean;
+  ac3?: boolean;
+  eac3?: boolean;
+  mkv?: boolean;
+}
+
+/**
+ * direct : le fichier est envoyé tel quel.
+ * remux : l'image est gardée, seul le son (et l'emballage) est converti — peu de calcul.
+ * transcode : l'image est recalculée en H.264.
+ */
+export type PlaybackMode = 'direct' | 'remux' | 'transcode';
+
+export interface PlaybackRequest {
+  caps?: ClientCaps;
+  /** Index (ffprobe) de la piste audio voulue. */
+  audio?: number | null;
+  /** Index (ffprobe) d'un sous-titre image à incruster dans l'image. */
+  burn?: number | null;
+  /** Forcer la conversion (après un échec de la lecture directe). */
+  force?: 'transcode';
+}
+
+export interface AudioTrackInfo {
+  index: number;
+  label: string;
+  lang: string;
+  codec: string;
+  channels: number;
+  default: boolean;
+}
+
+export interface PlaybackSubtitle {
+  /** x<n> : fichier à côté de la vidéo · e<n> : piste texte intégrée · i<n> : piste image intégrée */
+  id: string;
+  label: string;
+  lang: string;
+  /** text : affiché par le lecteur · image : doit être incrusté (conversion) */
+  type: 'text' | 'image';
+  /** null pour les pistes image (pas de fichier WebVTT). */
+  url: string | null;
+  forced: boolean;
+}
+
 export interface PlaybackInfo {
   kind: MediaKind;
   id: string;
   title: string;
   subtitle: string | null;
+  /** Mode choisi par le serveur pour ce navigateur. */
+  mode: PlaybackMode;
+  /** Pourquoi une conversion est faite (affiché dans le lecteur). */
+  reasons: string[];
+  /**
+   * URL du flux. Hors lecture directe, ajouter &start=<secondes> pour démarrer
+   * ailleurs qu'au début : le flux converti ne permet pas l'avance rapide.
+   */
   streamUrl: string;
-  subtitles: (SubtitleTrack & { url: string })[];
+  /** URL qui donne le point de départ exact (image clé) avant un saut, en mode remux. */
+  seekUrl: string | null;
+  /** Durée réelle du fichier (null si ffprobe est absent). */
+  duration: number | null;
+  audioTracks: AudioTrackInfo[];
+  /** Piste audio jouée (index ffprobe). */
+  audio: number | null;
+  /** Sous-titre image incrusté, le cas échéant. */
+  burn: number | null;
+  /** ffmpeg est-il installé sur le serveur ? */
+  transcodingAvailable: boolean;
+  subtitles: PlaybackSubtitle[];
   startPosition: number;
   backdropPath: string | null;
   backTo: string;

@@ -71,6 +71,10 @@ services:
       TMDB_LANGUAGE: ${TMDB_LANGUAGE:-fr-FR}
       STREAM_SECRET: ${STREAM_SECRET:-}
       SCAN_INTERVAL_HOURS: ${SCAN_INTERVAL_HOURS:-6}
+      TRANSCODE_MAX_HEIGHT: ${TRANSCODE_MAX_HEIGHT:-1080}
+    # Conversion accélérée par la puce graphique (Intel/AMD) : décommentez.
+    # devices:
+    #   - /dev/dri:/dev/dri
     volumes:
       # Vos films et séries, en LECTURE SEULE : le Videoclub ne modifie jamais vos fichiers.
       # Dans l'appli, créez les bibliothèques sous /media (ex. /media/Films).
