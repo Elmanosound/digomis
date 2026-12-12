@@ -341,7 +341,7 @@ export function MediaPage() {
 
       {/* ── Page header ─────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {selectedAlbumId && (
             <button
               onClick={() => { setSelectedAlbumId(null); setSelectedIndex(null); }}
@@ -350,15 +350,15 @@ export function MediaPage() {
               <ArrowLeft className="w-5 h-5" />
             </button>
           )}
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">
             {selectedAlbum ? selectedAlbum.name : 'Photos & Vidéos'}
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {!selectedAlbumId && (
             <Button size="sm" variant="secondary" onClick={() => setShowCreateAlbum(true)}>
-              <FolderPlus className="w-4 h-4 mr-1" />
+              <FolderPlus className="w-4 h-4 sm:mr-1" aria-label="Nouvel album" />
               <span className="hidden sm:inline">Nouvel album</span>
             </Button>
           )}
@@ -469,7 +469,7 @@ export function MediaPage() {
                 {/* Delete button — visible on hover */}
                 <button
                   onClick={(e) => { e.stopPropagation(); handleDeleteAlbum(album.id); }}
-                  className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500"
+                  className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 touch:opacity-100 touch:p-2.5 transition-opacity hover:bg-red-500"
                   title="Supprimer l'album"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -511,12 +511,12 @@ export function MediaPage() {
 
       {/* ── Media grid ───────────────────────────────────── */}
       {media.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="-mx-3 sm:mx-0 grid grid-cols-3 lg:grid-cols-4 gap-1 sm:gap-2">
           {media.map((m, index) => (
             <button
               key={m.id}
               onClick={() => setSelectedIndex(index)}
-              className="relative aspect-square rounded-lg overflow-hidden group bg-gray-100 dark:bg-gray-800"
+              className="relative aspect-square rounded sm:rounded-lg overflow-hidden group bg-gray-100 dark:bg-gray-800"
             >
               {m.type === 'video' ? (
                 <>
@@ -536,7 +536,7 @@ export function MediaPage() {
                 />
               )}
               {/* Hover overlay */}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-end p-2 opacity-0 group-hover:opacity-100">
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-end p-2 opacity-0 group-hover:opacity-100 touch:opacity-100 touch:bg-gradient-to-t touch:from-black/50 touch:to-transparent touch:to-40%">
                 <div className="flex gap-3 text-white text-xs">
                   <span className="flex items-center gap-1">
                     <Heart className={`w-3 h-3 ${isLikedByMe(m) ? 'fill-red-500 text-red-500' : ''}`} />
@@ -558,13 +558,13 @@ export function MediaPage() {
       {/* ── Lightbox ─────────────────────────────────────── */}
       {selectedMedia && selectedIndex !== null && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col lg:flex-row"
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col lg:flex-row pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           onClick={(e) => { if (e.target === e.currentTarget) setSelectedIndex(null); }}
         >
           {/* Close */}
           <button
             onClick={() => setSelectedIndex(null)}
-            className="absolute top-4 right-4 z-20 text-white/70 hover:text-white p-2"
+            className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 sm:top-4 sm:right-4 z-20 rounded-full bg-black/40 text-white/80 hover:text-white p-2.5"
           >
             <X className="w-6 h-6" />
           </button>
@@ -573,7 +573,7 @@ export function MediaPage() {
           {selectedIndex > 0 && (
             <button
               onClick={(e) => { e.stopPropagation(); goPrev(); }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 z-20 text-white/60 hover:text-white p-2"
+              className="absolute left-1 sm:left-3 top-[28dvh] lg:top-1/2 -translate-y-1/2 z-20 text-white/60 hover:text-white p-2"
             >
               <ChevronLeft className="w-8 h-8" />
             </button>
@@ -582,7 +582,7 @@ export function MediaPage() {
           {selectedIndex < media.length - 1 && (
             <button
               onClick={(e) => { e.stopPropagation(); goNext(); }}
-              className="absolute right-3 lg:right-[21rem] top-1/2 -translate-y-1/2 z-20 text-white/60 hover:text-white p-2"
+              className="absolute right-1 sm:right-3 lg:right-[21rem] top-[28dvh] lg:top-1/2 -translate-y-1/2 z-20 text-white/60 hover:text-white p-2"
             >
               <ChevronRight className="w-8 h-8" />
             </button>
@@ -590,7 +590,7 @@ export function MediaPage() {
 
           {/* Media */}
           <div
-            className="flex-1 flex items-center justify-center p-6 min-h-0 min-w-0"
+            className="flex-1 flex items-center justify-center p-2 sm:p-6 min-h-0 min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
             {selectedMedia.type === 'video' ? (
@@ -598,6 +598,7 @@ export function MediaPage() {
                 src={selectedMedia.url}
                 controls
                 autoPlay
+                playsInline
                 className="max-h-full max-w-full rounded-lg object-contain"
               />
             ) : (
@@ -611,11 +612,11 @@ export function MediaPage() {
 
           {/* ── Right panel ─────────────────────────────── */}
           <div
-            className="w-full lg:w-80 bg-gray-900 flex flex-col flex-shrink-0 border-t border-gray-700 lg:border-t-0 lg:border-l max-h-[45vh] lg:max-h-none overflow-hidden"
+            className="w-full lg:w-80 bg-gray-900 flex flex-col flex-shrink-0 border-t border-gray-700 lg:border-t-0 lg:border-l max-h-[45dvh] lg:max-h-none overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Info */}
-            <div className="p-4 border-b border-gray-700 flex-shrink-0">
+            <div className="px-4 py-3 sm:p-4 border-b border-gray-700 flex-shrink-0">
               {selectedMedia.caption && (
                 <p className="text-white font-medium mb-1">{selectedMedia.caption}</p>
               )}

@@ -44,20 +44,20 @@ export function HomePage() {
   return (
     <div className="relative pb-16">
       {f ? (
-        <section className="relative flex min-h-[75vh] items-end px-4 pb-16 pt-28 sm:px-8">
+        <section className="relative flex min-h-[70svh] items-end px-4 pb-10 pt-24 sm:min-h-[75vh] sm:pb-16 sm:pt-28 sm:px-8">
           <Backdrop path={f.backdropPath} tall />
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-400">À l’affiche</p>
-            <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-6xl">{f.title}</h1>
+            <h1 className="mt-2 break-words text-3xl font-black tracking-tight sm:text-6xl">{f.title}</h1>
             <p className="mt-3 flex flex-wrap gap-x-3 text-sm text-zinc-300">
               {f.year && <span>{f.year}</span>}
               {formatRuntime(f.runtime) && <span>{formatRuntime(f.runtime)}</span>}
               {f.genres.slice(0, 3).join(' · ') && <span>{f.genres.slice(0, 3).join(' · ')}</span>}
             </p>
-            <p className="mt-4 line-clamp-3 text-zinc-300 sm:text-lg">{f.overview}</p>
+            <p className="mt-4 line-clamp-3 text-sm text-zinc-300 sm:text-lg">{f.overview}</p>
             <div className="mt-6 flex gap-3">
-              <Link to={`/watch/movie/${f.id}`} className="btn-light"><Play size={18} fill="currentColor" /> Lecture</Link>
-              <Link to={`/movies/${f.id}`} className="btn-secondary"><Info size={18} /> Plus d’infos</Link>
+              <Link to={`/watch/movie/${f.id}`} className="btn-light flex-1 sm:flex-none"><Play size={18} fill="currentColor" /> Lecture</Link>
+              <Link to={`/movies/${f.id}`} className="btn-secondary flex-1 sm:flex-none"><Info size={18} /> Plus d’infos</Link>
             </div>
           </div>
         </section>
@@ -65,16 +65,16 @@ export function HomePage() {
         <div className="h-24" />
       )}
 
-      <div className="relative space-y-10">
+      <div className="relative space-y-8 sm:space-y-10">
         {data.continueWatching.length > 0 && (
           <Row title="Reprendre la lecture">
             {data.continueWatching.map((c) => {
               const img = imageUrl(c.imagePath, 'w500');
               return (
-                <Link key={`${c.kind}-${c.id}`} to={`/watch/${c.kind}/${c.id}`} className="group w-72 shrink-0">
+                <Link key={`${c.kind}-${c.id}`} to={`/watch/${c.kind}/${c.id}`} className="group w-60 shrink-0 sm:w-72">
                   <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-zinc-800 transition group-hover:ring-2 group-hover:ring-brand-500">
                     {img && <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100">
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100 touch:bg-transparent touch:opacity-90">
                       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-zinc-900">
                         <Play size={20} fill="currentColor" className="ml-0.5" />
                       </span>
@@ -96,7 +96,7 @@ export function HomePage() {
         {data.recentMovies.length > 0 && (
           <Row title="Films ajoutés récemment" seeAll="/movies">
             {data.recentMovies.map((m) => (
-              <div key={m.id} className="w-36 shrink-0 sm:w-44">
+              <div key={m.id} className="w-28 shrink-0 sm:w-44">
                 <PosterCard to={`/movies/${m.id}`} kind="movie" title={m.title} year={m.year}
                   posterPath={m.posterPath} progress={m.progress} unmatched={isAdmin && !m.matched} />
               </div>
@@ -107,7 +107,7 @@ export function HomePage() {
         {data.recentSeries.length > 0 && (
           <Row title="Séries" seeAll="/series">
             {data.recentSeries.map((s) => (
-              <div key={s.id} className="w-36 shrink-0 sm:w-44">
+              <div key={s.id} className="w-28 shrink-0 sm:w-44">
                 <PosterCard to={`/series/${s.id}`} kind="series" title={s.title} year={s.year} posterPath={s.posterPath}
                   caption={`${s.seasonCount} saison${s.seasonCount > 1 ? 's' : ''}`} unmatched={isAdmin && !s.matched} />
               </div>

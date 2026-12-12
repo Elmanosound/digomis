@@ -235,7 +235,7 @@ export function InventoryPage() {
     <div>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold">Inventaire maison</h2>
+        <h2 className="text-xl sm:text-2xl font-bold">Inventaire maison</h2>
         {items.length > 0 && (
           <Button
             variant="secondary"
@@ -250,7 +250,7 @@ export function InventoryPage() {
       {/* ─── Add product form ───────────────────────────────────────────── */}
       <div className="card p-4 mb-6">
         <div className="flex flex-wrap gap-2 items-end">
-          <div className="flex-1 min-w-[140px]">
+          <div className="w-full sm:w-auto sm:flex-1 sm:min-w-[140px]">
             <Input
               label="Produit"
               value={newItemText}
@@ -259,7 +259,7 @@ export function InventoryPage() {
               onKeyDown={(e) => e.key === 'Enter' && addItem()}
             />
           </div>
-          <div className="w-24">
+          <div className="flex-1 min-w-0 sm:flex-none sm:w-24">
             <Input
               label="Qte"
               type="number"
@@ -268,7 +268,7 @@ export function InventoryPage() {
               min="0"
             />
           </div>
-          <div className="w-24">
+          <div className="flex-1 min-w-0 sm:flex-none sm:w-24">
             <Input
               label="Unite"
               value={newItemUnit}
@@ -276,7 +276,7 @@ export function InventoryPage() {
               placeholder="g, L, pcs"
             />
           </div>
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Categorie
             </label>
@@ -292,7 +292,7 @@ export function InventoryPage() {
               ))}
             </select>
           </div>
-          <Button onClick={addItem} size="sm" className="shrink-0" disabled={!newItemText.trim()}>
+          <Button onClick={addItem} size="sm" className="w-full sm:w-auto shrink-0 min-h-10" disabled={!newItemText.trim()}>
             <Plus className="w-4 h-4 mr-1" /> Ajouter
           </Button>
         </div>
@@ -324,18 +324,18 @@ export function InventoryPage() {
                     {catItems.map((item) => (
                       <div
                         key={item._id}
-                        className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 group/item"
+                        className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 group/item"
                       >
-                        <span className="flex-1 text-sm font-medium truncate">{item.text}</span>
+                        <span className="flex-1 min-w-0 text-sm font-medium break-words sm:truncate">{item.text}</span>
                         {/* Quantity controls */}
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => updateItemQuantity(item, -1)}
-                            className="p-1 rounded bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300"
+                            className="p-1 touch:p-2.5 rounded bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="text-sm font-medium min-w-[40px] text-center">
+                          <span className="text-sm font-medium min-w-[36px] text-center">
                             {item.quantity ?? 0}
                             {item.unit ? (
                               <span className="text-xs text-gray-400 ml-0.5">{item.unit}</span>
@@ -343,21 +343,21 @@ export function InventoryPage() {
                           </span>
                           <button
                             onClick={() => updateItemQuantity(item, 1)}
-                            className="p-1 rounded bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300"
+                            className="p-1 touch:p-2.5 rounded bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
                         <button
                           onClick={() => openEdit(item)}
-                          className="p-1 text-gray-300 hover:text-blue-500 opacity-0 group-hover/item:opacity-100 transition-opacity"
+                          className="p-1 text-gray-300 hover:text-blue-500 opacity-0 group-hover/item:opacity-100 touch:opacity-100 touch:p-2 touch:text-gray-400 transition-opacity"
                           title="Modifier"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => deleteItem(item._id)}
-                          className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition-opacity"
+                          className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 touch:opacity-100 touch:p-2 touch:text-gray-400 transition-opacity"
                           title="Supprimer"
                         >
                           <Trash2 className="w-4 h-4" />

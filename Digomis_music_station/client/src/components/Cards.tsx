@@ -5,7 +5,7 @@ import type { AlbumSummary, ArtistSummary } from '@digomis-music/shared';
 import { Cover } from './Cover';
 
 export function CardGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-7">{children}</div>;
+  return <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5 sm:gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-7">{children}</div>;
 }
 
 export function AlbumCard({ album, onPlay }: { album: AlbumSummary; onPlay?: () => void }) {
@@ -19,7 +19,7 @@ export function AlbumCard({ album, onPlay }: { album: AlbumSummary; onPlay?: () 
           <button
             onClick={onPlay}
             aria-label={`Lire ${album.title}`}
-            className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full bg-brand-500 text-zinc-950 opacity-0 shadow-xl transition group-hover:translate-y-0 group-hover:opacity-100 hover:scale-105"
+            className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full bg-brand-500 text-zinc-950 opacity-0 shadow-xl transition group-hover:translate-y-0 group-hover:opacity-100 hover:scale-105 touch:translate-y-0 touch:opacity-95"
           >
             <Play size={20} fill="currentColor" className="ml-0.5" />
           </button>
@@ -49,10 +49,10 @@ export function Shelf({ title, to, children }: { title: string; to?: string; chi
   return (
     <section>
       <div className="mb-4 flex items-end justify-between">
-        <h2 className="text-xl font-bold">{title}</h2>
-        {to && <Link to={to} className="text-sm font-medium text-zinc-400 hover:text-white">Tout afficher</Link>}
+        <h2 className="text-lg font-bold sm:text-xl">{title}</h2>
+        {to && <Link to={to} className="-my-2 py-2 text-sm font-medium text-zinc-400 hover:text-white">Tout afficher</Link>}
       </div>
-      <div className="scrollbar-none -mx-1 flex gap-5 overflow-x-auto px-1 pb-2 [&>*]:w-40 [&>*]:shrink-0 sm:[&>*]:w-44">{children}</div>
+      <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-1 sm:gap-5 sm:px-1 [&>*]:w-36 [&>*]:shrink-0 sm:[&>*]:w-44">{children}</div>
     </section>
   );
 }

@@ -11,7 +11,7 @@ export function PeriodNav({ period, setPeriod }: {
     <div className="flex items-center justify-between">
       <button
         onClick={() => setPeriod((p) => subMonths(p, 1))}
-        className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+        className="p-2 touch:p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
@@ -30,7 +30,7 @@ export function PeriodNav({ period, setPeriod }: {
       </div>
       <button
         onClick={() => setPeriod((p) => addMonths(p, 1))}
-        className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+        className="p-2 touch:p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
       >
         <ChevronRight className="w-4 h-4" />
       </button>

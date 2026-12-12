@@ -50,9 +50,9 @@ export function HomePage() {
   }
 
   return (
-    <Page className="space-y-10">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600/30 via-zinc-900 to-zinc-950 p-6 sm:p-8">
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{greeting()} {user.firstName}</h1>
+    <Page className="space-y-8 sm:space-y-10">
+      <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-600/30 via-zinc-900 to-zinc-950 p-5 sm:p-8">
+        <h1 className="text-2xl font-black tracking-tight sm:text-4xl">{greeting()} {user.firstName}</h1>
         <p className="mt-2 text-zinc-400">
           {data.stats.tracks.toLocaleString('fr-FR')} titres · {data.stats.albums.toLocaleString('fr-FR')} albums · {data.stats.artists.toLocaleString('fr-FR')} artistes
         </p>

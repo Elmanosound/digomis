@@ -186,10 +186,10 @@ export function ListsPage() {
     <div>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold">
+        <h2 className="min-w-0 break-words text-xl sm:text-2xl font-bold">
           {selectedList ? selectedList.name : 'Listes'}
         </h2>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           {selectedList && (
             <Button
               variant="secondary"
@@ -263,7 +263,7 @@ export function ListsPage() {
                     e.stopPropagation();
                     setDeletingListId(list._id);
                   }}
-                  className="absolute top-3 right-3 p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute top-3 right-3 p-1 touch:top-1.5 touch:right-1.5 touch:p-2.5 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"
                   title="Supprimer la liste"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -292,12 +292,12 @@ export function ListsPage() {
             {items.map((item) => (
               <div
                 key={item._id}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800"
+                className="flex items-center gap-3 px-4 py-2 sm:py-3 hover:bg-gray-50 dark:hover:bg-gray-800"
               >
                 <button
                   onClick={() => toggleItem(item)}
                   className={clsx(
-                    'w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0',
+                    'relative w-6 h-6 sm:w-5 sm:h-5 rounded border-2 flex items-center justify-center flex-shrink-0 after:absolute after:-inset-2.5',
                     item.isCompleted
                       ? 'bg-lists border-lists text-white'
                       : 'border-gray-300',
@@ -308,7 +308,7 @@ export function ListsPage() {
                 <div className="flex-1 min-w-0">
                   <span
                     className={clsx(
-                      'text-sm',
+                      'text-[15px] sm:text-sm break-words',
                       item.isCompleted && 'line-through text-gray-400',
                     )}
                   >
@@ -321,13 +321,14 @@ export function ListsPage() {
                   )}
                 </div>
                 {item.category && (
-                  <span className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded whitespace-nowrap">
+                  <span className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded whitespace-nowrap max-w-[35%] truncate">
                     {item.category}
                   </span>
                 )}
                 <button
                   onClick={() => deleteItem(item._id)}
-                  className="p-1 text-gray-400 hover:text-red-500"
+                  aria-label={`Supprimer ${item.text}`}
+                  className="p-1 touch:p-2.5 touch:-mr-2 text-gray-400 hover:text-red-500"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

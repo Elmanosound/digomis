@@ -82,22 +82,23 @@ export function ChatPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] lg:h-[calc(100vh-5rem)]">
+    <div className="-m-4 -mb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:m-0 flex flex-col h-[calc(100dvh-7.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1px)] lg:h-[calc(100dvh-7rem)]">
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3">
         {messages.length === 0 ? (
           <EmptyState icon={<MessageCircle className="w-12 h-12" />} title="Aucun message" description="Envoyez le premier message !" />
         ) : (
           messages.map((msg) => {
-            const isOwn = (msg.sender as unknown as { _id: string })?._id === user?._id || msg.sender === user?._id;
-            const sender = msg.sender as unknown as { _id: string; firstName: string; lastName: string; avatarUrl?: string };
+            const sender = msg.sender as unknown as { _id?: string; id?: string; firstName: string; lastName: string; avatarUrl?: string };
+            // Les messages reçus en direct (socket) n'ont que `id`, ceux de l'API ont aussi `_id`.
+            const isOwn = (sender?._id ?? sender?.id ?? msg.sender) === user?._id;
             return (
-              <div key={msg._id} className={clsx('flex gap-2', isOwn && 'flex-row-reverse')}>
+              <div key={msg._id ?? (msg as unknown as { id: string }).id} className={clsx('flex gap-2', isOwn && 'flex-row-reverse')}>
                 {!isOwn && <Avatar name={`${sender.firstName || ''} ${sender.lastName || ''}`} src={sender.avatarUrl} size="sm" />}
-                <div className={clsx('max-w-[70%]', isOwn ? 'items-end' : 'items-start')}>
+                <div className={clsx('max-w-[80%] sm:max-w-[70%]', isOwn ? 'items-end' : 'items-start')}>
                   {!isOwn && <p className="text-xs text-gray-500 mb-0.5">{sender.firstName}</p>}
                   <div className={clsx(
-                    'px-3 py-2 rounded-2xl text-sm',
+                    'px-3 py-2 rounded-2xl text-[15px] sm:text-sm break-words',
                     isOwn ? 'bg-primary-600 text-white rounded-br-md' : 'bg-gray-200 dark:bg-gray-700 rounded-bl-md'
                   )}>
                     {msg.content}
@@ -123,12 +124,14 @@ export function ChatPage() {
             onChange={(e) => { setText(e.target.value); handleTyping(); }}
             onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
             placeholder="Ecrire un message..."
-            className="input-field flex-1"
+            enterKeyHint="send"
+            className="input-field min-w-0 flex-1"
           />
           <button
             onClick={sendMessage}
             disabled={!text.trim()}
-            className="p-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+            aria-label="Envoyer"
+            className="shrink-0 p-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
           >
             <Send className="w-5 h-5" />
           </button>

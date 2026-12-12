@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+/* Écrans tactiles : rien n'y est survolable, ce qui apparaît au survol doit rester visible. */
+@custom-variant touch (@media (hover: none));
+
 @layer base {
   body {
     @apply font-sans text-gray-900 dark:text-gray-100 antialiased;
@@ -48,4 +51,23 @@
 }
 ::-webkit-scrollbar-thumb {
   @apply bg-gray-300 dark:bg-gray-600 rounded-full;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, label, select {
+  touch-action: manipulation;
+}
+/* En dessous de 16 px, l'iPhone zoome dans la page dès qu'on touche un champ. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='range']), select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* Barre du bas au-dessus du trait d'accueil des iPhone. */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

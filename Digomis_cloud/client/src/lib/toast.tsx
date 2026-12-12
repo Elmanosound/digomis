@@ -13,9 +13,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={notify}>
       {children}
-      <div className="pointer-events-none fixed bottom-28 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] flex md:bottom-28 flex-col items-center gap-2">
         {items.map((t) => (
-          <div key={t.id} className="rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 shadow-xl">
+          <div key={t.id} className="max-w-full break-words rounded-2xl bg-zinc-100 px-4 py-2 text-center text-sm font-medium text-zinc-900 shadow-xl">
             {t.msg}
           </div>
         ))}

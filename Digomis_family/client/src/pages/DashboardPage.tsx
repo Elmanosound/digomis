@@ -136,18 +136,18 @@ export function DashboardPage() {
       </div>
 
       {/* Module grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
         {modules.map(({ to, icon: Icon, label, color, desc }) => (
-          <Link key={to} to={to} className="card p-4 hover:shadow-md transition-shadow group">
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}>
+          <Link key={to} to={to} className="card p-3 sm:p-4 hover:shadow-md transition-shadow group">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${color}`}>
                 <Icon className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="font-medium text-sm">{label}</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{desc}</p>
+                <h3 className="truncate font-medium text-sm">{label}</h3>
+                <p className="hidden sm:block text-xs text-gray-500 dark:text-gray-400">{desc}</p>
               </div>
-              <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+              <ChevronRight className="hidden sm:block w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
             </div>
           </Link>
         ))}

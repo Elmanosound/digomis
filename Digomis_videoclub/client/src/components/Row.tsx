@@ -11,7 +11,7 @@ export function Row({ title, seeAll, children }: { title: string; seeAll?: strin
     <section className="group/row relative">
       <div className="mb-3 flex items-end justify-between px-4 sm:px-8">
         <h2 className="text-lg font-semibold sm:text-xl">{title}</h2>
-        {seeAll && <Link to={seeAll} className="text-sm text-zinc-400 hover:text-white">Tout voir</Link>}
+        {seeAll && <Link to={seeAll} className="-my-2 py-2 text-sm text-zinc-400 hover:text-white">Tout voir</Link>}
       </div>
       <div className="relative">
         <button
@@ -21,7 +21,7 @@ export function Row({ title, seeAll, children }: { title: string; seeAll?: strin
         >
           <ChevronLeft />
         </button>
-        <div ref={ref} className="scrollbar-none flex gap-4 overflow-x-auto scroll-smooth px-4 pb-2 sm:px-8">
+        <div ref={ref} className="scrollbar-none flex gap-3 overflow-x-auto overscroll-x-contain sm:gap-4 scroll-smooth px-4 pb-2 sm:px-8">
           {children}
         </div>
         <button

@@ -1,9 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { FolderCog, LayoutGrid, LogOut, Search, Play } from 'lucide-react';
+import { Clapperboard, FolderCog, Home, LayoutGrid, LogOut, Search, Play, Tv } from 'lucide-react';
 import clsx from 'clsx';
 import { useSession } from '../lib/auth';
 import { logout } from '../lib/api';
+import { BottomNav, type Tab } from './BottomNav';
+
+const TABS: Tab[] = [
+  { to: '/', label: 'Accueil', icon: Home, end: true },
+  { to: '/movies', label: 'Films', icon: Clapperboard },
+  { to: '/series', label: 'Séries', icon: Tv },
+  { to: '/search', label: 'Rechercher', icon: Search },
+];
 
 export function Layout() {
   const { user, isAdmin, config } = useSession();
@@ -22,6 +30,15 @@ export function Layout() {
 
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
+  // Toucher ou cliquer ailleurs referme le menu.
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => !menuRef.current?.contains(e.target as Node) && setMenuOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [menuOpen]);
+
   function onSearch(e: FormEvent) {
     e.preventDefault();
     if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
@@ -31,10 +48,10 @@ export function Layout() {
     clsx('rounded-lg px-3 py-1.5 text-sm font-medium transition', isActive ? 'text-white' : 'text-zinc-400 hover:text-white');
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <header
         className={clsx(
-          'fixed inset-x-0 top-0 z-40 transition-colors duration-300',
+          'fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-300',
           scrolled ? 'bg-zinc-950/95 shadow-lg shadow-black/30 backdrop-blur' : 'bg-gradient-to-b from-zinc-950/90 to-transparent',
         )}
       >
@@ -43,10 +60,10 @@ export function Layout() {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-accent-500">
               <Play size={16} fill="white" className="ml-0.5 text-white" />
             </span>
-            <span className="hidden text-lg font-bold tracking-tight sm:inline">Videoclub</span>
+            <span className="text-lg font-bold tracking-tight">Videoclub</span>
           </Link>
 
-          <nav className="flex items-center gap-1">
+          <nav className="hidden items-center gap-1 md:flex">
             <NavLink to="/" end className={link}>Accueil</NavLink>
             <NavLink to="/movies" className={link}>Films</NavLink>
             <NavLink to="/series" className={link}>Séries</NavLink>
@@ -63,12 +80,11 @@ export function Layout() {
               />
             </label>
           </form>
-          <Link to="/search" className="btn-ghost ml-auto md:hidden" aria-label="Rechercher"><Search size={18} /></Link>
 
-          <div className="relative">
+          <div ref={menuRef} className="relative ml-auto md:ml-0">
             <button
               onClick={() => setMenuOpen((o) => !o)}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 text-sm font-semibold uppercase ring-zinc-700 transition hover:ring-2"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-sm font-semibold uppercase ring-zinc-700 transition hover:ring-2"
               aria-label="Menu utilisateur"
             >
               {user.firstName.charAt(0)}
@@ -80,14 +96,14 @@ export function Layout() {
                   <p className="truncate text-xs text-zinc-500">{user.email}</p>
                 </div>
                 {isAdmin && (
-                  <Link to="/admin/libraries" className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800">
+                  <Link to="/admin/libraries" className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-300 hover:bg-zinc-800">
                     <FolderCog size={16} /> Bibliothèques
                   </Link>
                 )}
-                <a href={config.portalUrl} className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800">
+                <a href={config.portalUrl} className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-300 hover:bg-zinc-800">
                   <LayoutGrid size={16} /> Portail Digomis
                 </a>
-                <button onClick={() => logout()} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800">
+                <button onClick={() => logout()} className="flex w-full items-center gap-3 px-4 py-3 text-sm text-zinc-300 hover:bg-zinc-800">
                   <LogOut size={16} /> Déconnexion
                 </button>
               </div>
@@ -96,11 +112,14 @@ export function Layout() {
         </div>
       </header>
       <Outlet />
+      {/* Réserve la place de la barre d'onglets sous la page. */}
+      <div className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden" />
+      <BottomNav tabs={TABS} className="fixed inset-x-0 bottom-0 z-40" />
     </div>
   );
 }
 
 /** Conteneur des pages « classiques » (sous la barre de navigation). */
 export function Page({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <main className={clsx('px-4 pb-16 pt-24 sm:px-8', className)}>{children}</main>;
+  return <main className={clsx('px-4 pb-10 pt-20 sm:px-8 sm:pb-16 sm:pt-24', className)}>{children}</main>;
 }

@@ -191,15 +191,15 @@ export function FamilySettingsPage() {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold">Parametres du groupe</h2>
-        <Button size="sm" onClick={() => setShowCreate(true)} variant="secondary">
+      <div className="flex items-center justify-between gap-2 mb-6">
+        <h2 className="text-xl sm:text-2xl font-bold">Parametres du groupe</h2>
+        <Button size="sm" onClick={() => setShowCreate(true)} variant="secondary" className="shrink-0">
           Nouveau groupe
         </Button>
       </div>
 
       {/* ===== FAMILY INFO ===== */}
-      <div className="card p-6 mb-6">
+      <div className="card p-4 sm:p-6 mb-6">
         <div className="flex items-center gap-4 mb-6">
           <div className="w-14 h-14 rounded-2xl bg-primary-100 flex items-center justify-center">
             <Settings className="w-7 h-7 text-primary-600" />
@@ -286,7 +286,7 @@ export function FamilySettingsPage() {
                       size="sm"
                       onClick={() => confirmRemoveMember(memberId, memberName)}
                     >
-                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Retirer
+                      <Trash2 className="w-3.5 h-3.5 sm:mr-1" aria-label="Retirer" /> <span className="hidden sm:inline">Retirer</span>
                     </Button>
                   )}
                 </div>
@@ -298,7 +298,7 @@ export function FamilySettingsPage() {
 
       {/* ===== INVITE SECTION ===== */}
       {isAdmin && (
-        <div className="card p-6 mb-6">
+        <div className="card p-4 sm:p-6 mb-6">
           <div className="flex items-center gap-3 mb-4">
             <UserPlus className="w-5 h-5 text-primary-600" />
             <h3 className="font-semibold">Inviter un membre</h3>
@@ -326,7 +326,7 @@ export function FamilySettingsPage() {
                   Lien d'invitation (valable 7 jours) :
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                 <code className="flex-1 text-xs bg-white dark:bg-gray-800 px-3 py-2 rounded border border-green-200 dark:border-green-700 break-all select-all">
                   {invitationLink}
                 </code>
@@ -346,7 +346,7 @@ export function FamilySettingsPage() {
       )}
 
       {/* ===== DANGER ZONE ===== */}
-      <div className="card p-6 border-2 border-red-200 dark:border-red-800">
+      <div className="card p-4 sm:p-6 border-2 border-red-200 dark:border-red-800">
         <div className="flex items-center gap-3 mb-4">
           <AlertTriangle className="w-5 h-5 text-red-500" />
           <h3 className="font-semibold text-red-600 dark:text-red-400">Zone de danger</h3>

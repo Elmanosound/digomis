@@ -41,14 +41,14 @@ function Toolbar({ title, total, search, setSearch, sort, setSort, sorts, action
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-bold">{title}</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
         {total !== undefined && <p className="mt-1 text-sm text-zinc-500">{total.toLocaleString('fr-FR')}</p>}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {actions}
-        <label className="relative">
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+        {actions && <div className="flex w-full gap-2 sm:w-auto [&>*]:flex-1">{actions}</div>}
+        <label className="relative flex-1 sm:flex-none">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-          <input className="input w-52 py-2 pl-9" placeholder="Filtrer…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="input w-full py-2 sm:w-52 pl-9" placeholder="Filtrer…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <select className="input w-auto py-2" value={sort} onChange={(e) => setSort(e.target.value)}>
           {sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

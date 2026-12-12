@@ -38,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6 text-center">
+      <div className="flex min-h-dvh items-center justify-center px-6 text-center">
         <div>
           <p className="text-lg font-semibold">Impossible de démarrer Cloud</p>
           <p className="mt-2 text-zinc-400">{error}</p>

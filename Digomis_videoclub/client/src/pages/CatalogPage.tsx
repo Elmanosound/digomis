@@ -61,13 +61,13 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
     <Page>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">{isMovies ? 'Films' : 'Séries'}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">{isMovies ? 'Films' : 'Séries'}</h1>
           {data && <p className="mt-1 text-sm text-zinc-500">{data.total} titre{data.total > 1 ? 's' : ''}</p>}
         </div>
-        <div className="flex gap-2">
-          <label className="relative">
+        <div className="flex w-full gap-2 sm:w-auto">
+          <label className="relative flex-1 sm:flex-none">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input className="input w-56 py-2 pl-9" placeholder="Filtrer…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="input w-full py-2 sm:w-56 pl-9" placeholder="Filtrer…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
           <select className="input w-auto py-2" value={sort} onChange={(e) => update('sort', e.target.value)}>
             {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -76,7 +76,7 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
       </div>
 
       {genreList && genreList.length > 0 && (
-        <div className="scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           <button className={clsx('chip shrink-0', !genre && 'chip-active')} onClick={() => update('genre', '')}>Tous</button>
           {genreList.map((g) => (
             <button key={g} className={clsx('chip shrink-0', genre === g && 'chip-active')} onClick={() => update('genre', g)}>{g}</button>
@@ -84,7 +84,7 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
         </div>
       )}
 
-      <div className="mt-8">
+      <div className="mt-6 sm:mt-8">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : loading && items.length === 0 ? (

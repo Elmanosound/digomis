@@ -54,14 +54,14 @@ export function LibrariesPage() {
     <Page className="mx-auto max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Bibliothèques</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">Bibliothèques</h1>
           <p className="mt-1 text-zinc-400">Les dossiers de musique du mini PC. Titres, artistes et pochettes viennent des tags des fichiers.</p>
         </div>
-        <div className="flex gap-2">
-          <button className="btn-secondary" disabled={status?.running} onClick={() => scan()}>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <button className="btn-secondary flex-1 whitespace-nowrap sm:flex-none" disabled={status?.running} onClick={() => scan()}>
             <RefreshCw size={16} className={clsx(status?.running && 'animate-spin')} /> Tout rescanner
           </button>
-          <button className="btn-primary" onClick={() => setAdding(true)}><FolderPlus size={16} /> Ajouter</button>
+          <button className="btn-primary flex-1 sm:flex-none" onClick={() => setAdding(true)}><FolderPlus size={16} /> Ajouter</button>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ export function LibrariesPage() {
           </div>
         )}
         {libs.data?.libraries.map((lib) => (
-          <div key={lib.id} className="card flex flex-wrap items-center gap-4 p-5">
+          <div key={lib.id} className="card flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:p-5">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-400"><Music size={22} /></div>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{lib.name}</p>
@@ -116,9 +116,9 @@ export function LibrariesPage() {
                 {lib.lastScanAt ? `scanné le ${formatDate(lib.lastScanAt)}` : 'jamais scanné'}
               </p>
             </div>
-            <div className="flex gap-1">
+            <div className="flex w-full justify-end gap-1 sm:w-auto">
               <button className="btn-ghost text-sm" disabled={status?.running} onClick={() => scan(lib.id)}><RefreshCw size={16} /> Scanner</button>
-              <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => remove(lib)} title="Retirer"><Trash2 size={16} /></button>
+              <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => remove(lib)} title="Retirer" aria-label="Retirer"><Trash2 size={16} /></button>
             </div>
           </div>
         ))}
@@ -150,8 +150,8 @@ function AddLibraryModal({ onClose, onAdded }: { onClose: () => void; onAdded: (
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[10vh] backdrop-blur-sm" onClick={onClose}>
-      <form onSubmit={submit} className="card w-full max-w-lg space-y-5 bg-zinc-900 p-6" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[5vh] sm:pt-[10vh] backdrop-blur-sm" onClick={onClose}>
+      <form onSubmit={submit} className="card w-full max-w-lg space-y-5 bg-zinc-900 p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Nouvelle bibliothèque</h2>
           <button type="button" className="btn-ghost" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
@@ -168,7 +168,7 @@ function AddLibraryModal({ onClose, onAdded }: { onClose: () => void; onAdded: (
           <label className="label" htmlFor="lib-path">Dossier sur le mini PC</label>
           <div className="flex gap-2">
             <input id="lib-path" className="input font-mono text-sm" required placeholder="/mnt/media/Musique" value={path} onChange={(e) => setPath(e.target.value)} />
-            <button type="button" className="btn-secondary shrink-0" onClick={() => setBrowsing((b) => !b)}><FolderOpen size={16} /> Parcourir</button>
+            <button type="button" className="btn-secondary shrink-0" aria-label="Parcourir" onClick={() => setBrowsing((b) => !b)}><FolderOpen size={16} /> <span className="hidden sm:inline">Parcourir</span></button>
           </div>
           {browsing && <FolderBrowser initial={path} onPick={(p) => { setPath(p); setBrowsing(false); }} />}
         </div>

@@ -62,13 +62,13 @@ function EnvelopeCard({ env, onEdit, onDelete }: {
             </div>
           </div>
         </div>
-        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button onClick={() => onEdit(env)} className="p-1 text-gray-400 hover:text-budget">
+        <div className="flex gap-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">
+          <button onClick={() => onEdit(env)} className="p-1 touch:p-2 text-gray-400 hover:text-budget">
             <Pencil className="w-4 h-4" />
           </button>
           <button
             onClick={() => onDelete(env._id)}
-            className="p-1 text-gray-400 hover:text-red-500"
+            className="p-1 touch:p-2 text-gray-400 hover:text-red-500"
           >
             <Trash2 className="w-4 h-4" />
           </button>

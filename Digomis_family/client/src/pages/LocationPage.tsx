@@ -174,7 +174,7 @@ export function LocationPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
         <h2 className="text-2xl font-bold">Localisation</h2>
         <Button size="sm" onClick={startSharing} disabled={sharing}>
           <Navigation className="w-4 h-4 mr-1" />
@@ -194,7 +194,7 @@ export function LocationPage() {
           center={defaultCenter}
           zoom={defaultZoom}
           scrollWheelZoom
-          className="h-[450px] w-full z-0"
+          className="h-[50dvh] sm:h-[450px] w-full z-0"
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

@@ -12,7 +12,7 @@ import { useFamilyStore } from '../stores/familyStore';
 import api from '../config/api';
 import type { Recipe, Ingredient, GroceryItem } from '@digomis-family/shared';
 import toast from 'react-hot-toast';
-import { startOfWeek, addWeeks, addDays, format } from 'date-fns';
+import { startOfWeek, addWeeks, addDays, format, isSameDay } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -500,12 +500,12 @@ export function MealPlanPage() {
       {tab === 'planner' && (
         <div>
           {/* Week navigation */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex w-full items-center gap-1 sm:w-auto sm:gap-2">
               <Button variant="ghost" size="sm" onClick={prevWeek}>
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              <span className="text-sm font-medium min-w-[220px] text-center">
+              <span className="text-sm font-medium flex-1 sm:min-w-[220px] text-center">
                 {format(weekStart, 'd MMM', { locale: fr })} &ndash;{' '}
                 {format(addDays(weekStart, 6), 'd MMM yyyy', { locale: fr })}
               </span>
@@ -538,14 +538,14 @@ export function MealPlanPage() {
             </div>
           ) : (
             <div className="card overflow-x-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-700 min-w-[700px]">
+              <div className="grid grid-cols-1 sm:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-700 sm:min-w-[700px]">
                 {DAYS.map((dayLabel, dayIdx) => (
-                  <div key={dayLabel} className="p-3 min-w-[100px]">
-                    <h4 className="text-xs font-semibold text-gray-500 uppercase mb-1">{dayLabel}</h4>
-                    <p className="text-[10px] text-gray-400 mb-2">
+                  <div key={dayLabel} className={`p-3 sm:min-w-[100px] ${isSameDay(addDays(weekStart, dayIdx), new Date()) ? 'bg-meals/5' : ''}`}>
+                    <h4 className="text-xs font-semibold text-gray-500 uppercase inline sm:block sm:mb-1">{dayLabel}</h4>
+                    <p className="inline sm:block ml-2 sm:ml-0 text-[11px] sm:text-[10px] text-gray-400 mb-2">
                       {format(addDays(weekStart, dayIdx), 'd MMM', { locale: fr })}
                     </p>
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:block sm:space-y-2">
                       {SLOTS.map(({ key, label }) => {
                         const meal = slotMap.get(`${dayIdx}-${key}`);
                         const hasRecipe = meal?.recipe;
@@ -553,13 +553,13 @@ export function MealPlanPage() {
                         return (
                           <div
                             key={key}
-                            className="p-2 bg-gray-50 dark:bg-gray-800 rounded-lg group relative cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-750 transition-colors"
+                            className="min-w-0 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg group relative cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-750 transition-colors"
                             onClick={() => !hasRecipe && openPicker(dayIdx, key)}
                           >
                             <p className="text-[10px] text-gray-400 uppercase font-medium">{label}</p>
                             {hasRecipe ? (
                               <div className="flex items-start justify-between gap-1 mt-1">
-                                <p className="text-xs font-medium text-gray-700 dark:text-gray-300 leading-tight">
+                                <p className="text-xs font-medium text-gray-700 dark:text-gray-300 leading-tight min-w-0 break-words">
                                   {meal.recipe!.name}
                                 </p>
                                 <button
@@ -567,7 +567,7 @@ export function MealPlanPage() {
                                     e.stopPropagation();
                                     removeSlot(dayIdx, key);
                                   }}
-                                  className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
+                                  className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-0.5 touch:-m-1.5 touch:p-2 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
                                   title="Retirer"
                                 >
                                   <X className="w-3 h-3 text-red-500" />
@@ -599,7 +599,7 @@ export function MealPlanPage() {
       {/* ─── Recettes Tab ─────────────────────────────────────────────── */}
       {tab === 'recipes' && (
         <div>
-          <div className="flex justify-end gap-2 mb-4">
+          <div className="flex gap-2 mb-4 sm:justify-end [&>*]:flex-1 sm:[&>*]:flex-none">
             <Button
               size="sm"
               variant="secondary"
@@ -608,7 +608,7 @@ export function MealPlanPage() {
                 setShowUrlImport(true);
               }}
             >
-              <LinkIcon className="w-4 h-4 mr-1" /> Importer depuis une URL
+              <LinkIcon className="w-4 h-4 mr-1" /> Importer<span className="hidden sm:inline">&nbsp;depuis une URL</span>
             </Button>
             <Button
               size="sm"
@@ -617,7 +617,7 @@ export function MealPlanPage() {
                 setShowRecipeForm(true);
               }}
             >
-              <Plus className="w-4 h-4 mr-1" /> Ajouter une recette
+              <Plus className="w-4 h-4 mr-1" /> Ajouter<span className="hidden sm:inline">&nbsp;une recette</span>
             </Button>
           </div>
 
@@ -670,7 +670,7 @@ export function MealPlanPage() {
                       <h3 className="font-medium mb-1">{recipe.name}</h3>
                       <button
                         onClick={() => deleteRecipe(recipe._id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
+                        className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
                         title="Supprimer"
                       >
                         <Trash2 className="w-4 h-4 text-red-500" />
@@ -819,7 +819,7 @@ export function MealPlanPage() {
         title={recipeForm.sourceUrl ? 'Recette importée' : 'Nouvelle recette'}
         size="lg"
       >
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+        <div className="space-y-4 sm:max-h-[70vh] sm:overflow-y-auto sm:pr-1">
           {recipeForm.imageUrl && (
             <div className="rounded-lg overflow-hidden">
               <img
@@ -858,7 +858,7 @@ export function MealPlanPage() {
             value={recipeForm.description}
             onChange={(e) => setRecipeForm((f) => ({ ...f, description: e.target.value }))}
           />
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 items-end gap-2 sm:gap-3">
             <Input
               label="Portions"
               type="number"
@@ -892,7 +892,7 @@ export function MealPlanPage() {
                     placeholder="Nom"
                     value={ing.name}
                     onChange={(e) => updateIngredient(idx, 'name', e.target.value)}
-                    className="flex-1 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
+                    className="flex-1 min-w-0 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
                   />
                   <input
                     type="text"
@@ -906,11 +906,11 @@ export function MealPlanPage() {
                     placeholder="Unité"
                     value={ing.unit}
                     onChange={(e) => updateIngredient(idx, 'unit', e.target.value)}
-                    className="w-20 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
+                    className="w-18 sm:w-20 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
                   />
                   <button
                     onClick={() => removeIngredient(idx)}
-                    className="p-1 text-red-400 hover:text-red-600"
+                    className="p-1 touch:p-2 text-red-400 hover:text-red-600"
                     type="button"
                   >
                     <X className="w-4 h-4" />
@@ -941,11 +941,11 @@ export function MealPlanPage() {
                     placeholder={`Étape ${idx + 1}`}
                     value={step}
                     onChange={(e) => updateInstruction(idx, e.target.value)}
-                    className="flex-1 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
+                    className="flex-1 min-w-0 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
                   />
                   <button
                     onClick={() => removeInstruction(idx)}
-                    className="p-1 text-red-400 hover:text-red-600"
+                    className="p-1 touch:p-2 text-red-400 hover:text-red-600"
                     type="button"
                   >
                     <X className="w-4 h-4" />

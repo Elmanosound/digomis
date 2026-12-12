@@ -62,7 +62,7 @@ export function IncomesTab({
           />
         ) : (
           incomes.map((inc) => (
-            <div key={inc._id} className="flex items-center gap-3 px-4 py-3 group">
+            <div key={inc._id} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 group">
               <div
                 className="w-3 h-3 rounded-full flex-shrink-0"
                 style={{ backgroundColor: INCOME_COLORS[inc.category] ?? '#6b7280' }}
@@ -76,20 +76,20 @@ export function IncomesTab({
                 </p>
               </div>
               {inc.isRecurring && (
-                <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-600 px-2 py-0.5 rounded-full">
+                <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-600 px-2 py-0.5 rounded-full hidden sm:inline">
                   Récurrent
                 </span>
               )}
               <span className="font-semibold text-sm text-green-600 whitespace-nowrap">
                 +{inc.amount.toFixed(2)} €
               </span>
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => onEdit(inc)} className="p-1 text-gray-400 hover:text-budget">
+              <div className="flex sm:gap-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">
+                <button onClick={() => onEdit(inc)} className="p-1 touch:p-2 text-gray-400 hover:text-budget">
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => onDelete(inc._id)}
-                  className="p-1 text-gray-400 hover:text-red-500"
+                  className="p-1 touch:p-2 text-gray-400 hover:text-red-500"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

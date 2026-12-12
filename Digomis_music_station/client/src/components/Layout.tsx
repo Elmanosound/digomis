@@ -1,12 +1,21 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Disc3, FolderCog, Heart, History, Home, LayoutGrid, ListMusic, LogOut, Mic2, Music, Plus, Search } from 'lucide-react';
+import { Disc3, FolderCog, Heart, History, Home, LayoutGrid, ListMusic, LogOut, Menu, Mic2, Music, Plus, Search } from 'lucide-react';
 import clsx from 'clsx';
 import { useSession } from '../lib/auth';
 import { logout } from '../lib/api';
 import { usePlaylists } from '../lib/playlists';
 import { PlayerBar } from './PlayerBar';
 import { PlaylistCover } from './Cover';
+import { BottomNav, type Tab } from './BottomNav';
+import { Sheet, sheetRow } from './Sheet';
+
+const TABS: Tab[] = [
+  { to: '/', label: 'Accueil', icon: Home, end: true },
+  { to: '/search', label: 'Rechercher', icon: Search },
+  { to: '/albums', label: 'Albums', icon: Disc3 },
+  { to: '/favorites', label: 'Favoris', icon: Heart },
+];
 
 export function Layout() {
   const { user, isAdmin, config } = useSession();
@@ -19,6 +28,7 @@ export function Layout() {
 
   // Pas de prompt() : il n'existe pas dans l'appli de bureau Electron.
   const [naming, setNaming] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const newPlaylist = () => {
     setNewName('');
@@ -38,7 +48,8 @@ export function Layout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden pb-20">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1">
       {/* Barre latérale */}
       <aside className="hidden w-64 shrink-0 flex-col gap-2 border-r border-zinc-900 bg-black/30 p-3 md:flex">
         <Link to="/" className="flex items-center gap-2 px-3 py-3">
@@ -87,14 +98,8 @@ export function Layout() {
       </aside>
 
       {/* Contenu */}
-      <main className="flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-20 flex items-center gap-3 bg-zinc-950/80 px-4 py-3 backdrop-blur sm:px-8">
-          <nav className="flex gap-1 md:hidden">
-            <NavLink to="/" end className={link}><Home size={18} /></NavLink>
-            <NavLink to="/albums" className={link}><Disc3 size={18} /></NavLink>
-            <NavLink to="/artists" className={link}><Mic2 size={18} /></NavLink>
-            <NavLink to="/favorites" className={link}><Heart size={18} /></NavLink>
-          </nav>
+      <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-20 hidden items-center gap-3 bg-zinc-950/80 px-8 py-3 backdrop-blur md:flex">
           <form onSubmit={onSearch} className="ml-auto w-full max-w-sm">
             <label className="relative block">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
@@ -105,8 +110,35 @@ export function Layout() {
         </header>
         <Outlet />
       </main>
+      </div>
 
       <PlayerBar />
+      <BottomNav tabs={TABS} more={{ label: 'Plus', icon: Menu, open: moreOpen, onClick: () => setMoreOpen((o) => !o) }} />
+
+      {moreOpen && (
+        <Sheet onClose={() => setMoreOpen(false)}>
+          {/* Tout choix referme le panneau. */}
+          <div onClick={() => setMoreOpen(false)}>
+            <Link to="/artists" className={sheetRow}><Mic2 size={20} /> Artistes</Link>
+            <Link to="/tracks" className={sheetRow}><ListMusic size={20} /> Tous les titres</Link>
+            <Link to="/history" className={sheetRow}><History size={20} /> Récemment écoutés</Link>
+            <p className="border-t border-zinc-800 px-5 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">Playlists</p>
+            <button onClick={newPlaylist} className={sheetRow}><Plus size={20} /> Nouvelle playlist</button>
+            {playlists.map((p) => (
+              <Link key={p.id} to={`/playlists/${p.id}`} className={sheetRow}>
+                <PlaylistCover albumIds={p.coverAlbumIds} className="-ml-2 h-9 w-9 shrink-0 rounded" />
+                <span className="-ml-2 min-w-0 flex-1 truncate">{p.name}</span>
+                <span className="text-xs text-zinc-500">{p.trackCount} titre{p.trackCount > 1 ? 's' : ''}</span>
+              </Link>
+            ))}
+            <div className="mt-2 border-t border-zinc-800 pt-2">
+              {isAdmin && <Link to="/admin/libraries" className={sheetRow}><FolderCog size={20} /> Bibliothèques</Link>}
+              <a href={config.portalUrl} className={sheetRow}><LayoutGrid size={20} /> Portail Digomis</a>
+              <button onClick={() => logout()} className={sheetRow}><LogOut size={20} /> Déconnexion ({user.firstName})</button>
+            </div>
+          </div>
+        </Sheet>
+      )}
 
       {naming && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 p-4 pt-[15vh] backdrop-blur-sm" onClick={() => setNaming(false)}>
@@ -125,5 +157,5 @@ export function Layout() {
 }
 
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={clsx('px-4 pb-12 pt-4 sm:px-8', className)}>{children}</div>;
+  return <div className={clsx('px-4 pb-8 pt-5 sm:px-8 sm:pb-12 md:pt-4', className)}>{children}</div>;
 }

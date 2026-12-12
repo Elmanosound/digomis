@@ -56,7 +56,7 @@ export function ExpensesTab({
           />
         ) : (
           expenses.map((exp) => (
-            <div key={exp._id} className="flex items-center gap-3 px-4 py-3 group">
+            <div key={exp._id} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 group">
               <div
                 className="w-3 h-3 rounded-full flex-shrink-0"
                 style={{ backgroundColor: CATEGORY_COLORS[exp.category] ?? '#6b7280' }}
@@ -68,7 +68,7 @@ export function ExpensesTab({
                 </p>
               </div>
               {exp.isRecurring && (
-                <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-600 px-2 py-0.5 rounded-full">
+                <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-600 px-2 py-0.5 rounded-full hidden sm:inline">
                   Récurrent
                 </span>
               )}
@@ -82,13 +82,13 @@ export function ExpensesTab({
                 </button>
               )}
               <span className="font-semibold text-sm whitespace-nowrap">{exp.amount.toFixed(2)} €</span>
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => onEdit(exp)} className="p-1 text-gray-400 hover:text-budget">
+              <div className="flex sm:gap-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">
+                <button onClick={() => onEdit(exp)} className="p-1 touch:p-2 text-gray-400 hover:text-budget">
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => onDelete(exp._id)}
-                  className="p-1 text-gray-400 hover:text-red-500"
+                  className="p-1 touch:p-2 text-gray-400 hover:text-red-500"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

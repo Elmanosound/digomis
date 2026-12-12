@@ -180,8 +180,16 @@ export function CalendarPage() {
   const calEnd     = endOfWeek(monthEnd, { weekStartsOn: 1 });
   const days       = eachDayOfInterval({ start: calStart, end: calEnd });
 
+  // Sur téléphone, les cases n'ont que des points : toucher un jour affiche ses événements dessous.
+  const [selectedDay, setSelectedDay] = useState(() => new Date());
+
   const dayEvents = (day: Date) =>
     events.filter((e) => isSameDay(new Date(e.startDate), day));
+
+  const changeMonth = (d: Date) => {
+    setCurrentDate(d);
+    setSelectedDay(isSameMonth(d, new Date()) ? new Date() : startOfMonth(d));
+  };
 
   // ── Agenda grouping ─────────────────────────────────────────────────────────
 
@@ -386,6 +394,75 @@ export function CalendarPage() {
     );
   }
 
+  // Ligne d'événement : vue Agenda, et détail du jour choisi sur téléphone.
+  const agendaRow = (e: CalendarEventEx) => {
+    const isGoogle = e.source === 'google';
+    return (
+      <button
+        key={`${e._id}-${e.startDate}`}
+        type="button"
+        onClick={() => openEdit(e)}
+        className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition flex items-center gap-3"
+      >
+        {/* Time */}
+        <div className="text-xs text-gray-500 dark:text-gray-400 w-14 sm:w-20 shrink-0 text-right">
+          {e.allDay ? (
+            <span className="text-primary-600 font-medium">Toute la journée</span>
+          ) : (
+            <>
+              <div>{format(new Date(e.startDate), 'HH:mm')}</div>
+              <div className="text-gray-400">{format(new Date(e.endDate), 'HH:mm')}</div>
+            </>
+          )}
+        </div>
+
+        {/* Coloured bar — blue for Google, calendar colour for FamilyApp */}
+        <div
+          className={`w-0.5 h-8 rounded-full shrink-0 ${
+            isGoogle ? 'bg-blue-500' : 'bg-calendar'
+          }`}
+        />
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5">
+            {isGoogle ? (
+              <span className="w-3.5 h-3.5 rounded-sm bg-blue-500 text-white text-[9px] font-bold inline-flex items-center justify-center shrink-0">
+                G
+              </span>
+            ) : e.recurrence ? (
+              <Repeat className="w-3 h-3 text-gray-400 shrink-0" />
+            ) : null}
+            <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+              {e.title}
+            </span>
+          </div>
+          {e.description && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+              {e.description}
+            </p>
+          )}
+        </div>
+
+        {/* Assignee avatars (FamilyApp events only) */}
+        {!isGoogle && e.assignedTo && e.assignedTo.length > 0 && (
+          <div className="flex items-center gap-1 shrink-0">
+            {e.assignedTo.slice(0, 4).map((u) => (
+              <span
+                key={u.id}
+                className="w-6 h-6 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
+                style={{ background: memberColorById.get(u.id) ?? '#9ca3af' }}
+                title={`${u.firstName} ${u.lastName}`}
+              >
+                {u.firstName[0].toUpperCase()}
+              </span>
+            ))}
+          </div>
+        )}
+      </button>
+    );
+  };
+
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
@@ -442,7 +519,7 @@ export function CalendarPage() {
               {googleLoading
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 : <LogIn className="w-3.5 h-3.5" />}
-              <span>Google Agenda</span>
+              <span>Google<span className="hidden sm:inline"> Agenda</span></span>
             </button>
           )}
 
@@ -455,8 +532,8 @@ export function CalendarPage() {
       {/* ── Month navigation ─────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-4">
         <button
-          onClick={() => setCurrentDate(subMonths(currentDate, 1))}
-          className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+          onClick={() => changeMonth(subMonths(currentDate, 1))}
+          className="p-2 touch:p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -464,8 +541,8 @@ export function CalendarPage() {
           {format(currentDate, 'MMMM yyyy', { locale: fr })}
         </h3>
         <button
-          onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-          className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+          onClick={() => changeMonth(addMonths(currentDate, 1))}
+          className="p-2 touch:p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -488,14 +565,29 @@ export function CalendarPage() {
                 return (
                   <div
                     key={day.toISOString()}
-                    className={`p-2 min-h-[80px] border-t border-r border-gray-100 dark:border-gray-700 ${
+                    className={`relative p-1 sm:p-2 min-h-14 sm:min-h-[80px] border-t border-r border-gray-100 dark:border-gray-700 ${
+                      isSameDay(day, selectedDay) ? 'max-sm:bg-primary-50 max-sm:dark:bg-primary-900/30' : ''
+                    } ${
                       !isCurrentMonth ? 'opacity-40' : ''
                     }`}
                   >
                     <button
                       type="button"
+                      onClick={() => setSelectedDay(day)}
+                      aria-label={`${format(day, 'EEEE d MMMM', { locale: fr })}, ${evts.length} événement${evts.length > 1 ? 's' : ''}`}
+                      className="absolute inset-0 flex flex-col items-center gap-1.5 pt-1.5 sm:hidden"
+                    >
+                      <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm ${isToday ? 'bg-primary-600 text-white' : ''}`}>{format(day, 'd')}</span>
+                      <span className="flex gap-0.5">
+                        {evts.slice(0, 4).map((e) => (
+                          <span key={`${e._id}-${e.startDate}`} className={`h-1.5 w-1.5 rounded-full ${e.source === 'google' ? 'bg-blue-500' : 'bg-calendar'}`} />
+                        ))}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openCreate(day)}
-                      className="w-full text-left hover:bg-gray-50 dark:hover:bg-gray-800 rounded -m-1 p-1"
+                      className="hidden sm:block w-full text-left hover:bg-gray-50 dark:hover:bg-gray-800 rounded -m-1 p-1"
                     >
                       <span
                         className={`text-sm ${
@@ -507,7 +599,7 @@ export function CalendarPage() {
                         {format(day, 'd')}
                       </span>
                     </button>
-                    <div className="mt-1 space-y-0.5">
+                    <div className="hidden sm:block mt-1 space-y-0.5">
                       {evts.slice(0, 3).map((e) => (
                         <EventChip key={`${e._id}-${e.startDate}`} e={e} />
                       ))}
@@ -521,13 +613,29 @@ export function CalendarPage() {
             </div>
           </div>
 
+          {/* Téléphone : événements du jour touché */}
+          <div className="card mt-4 overflow-hidden sm:hidden">
+            <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 py-1 pl-4 pr-1">
+              <h4 className="text-sm font-semibold capitalize">{format(selectedDay, 'EEEE d MMMM', { locale: fr })}</h4>
+              <button type="button" onClick={() => openCreate(selectedDay)} className="p-2.5 text-primary-600" aria-label="Ajouter un événement ce jour">
+                <Plus className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="divide-y divide-gray-100 dark:divide-gray-700">
+              {dayEvents(selectedDay).map((e) => agendaRow(e))}
+              {dayEvents(selectedDay).length === 0 && <p className="px-4 py-5 text-center text-sm text-gray-500">Rien de prévu</p>}
+            </div>
+          </div>
+
           {events.length === 0 && (
+            <div className="hidden sm:block">
             <EmptyState
               icon={<CalendarIcon className="w-12 h-12" />}
               title="Aucun événement"
               description="Ajoutez votre premier événement familial"
               action={<Button onClick={() => openCreate()} size="sm">Ajouter</Button>}
             />
+            </div>
           )}
         </>
       )}
@@ -556,73 +664,7 @@ export function CalendarPage() {
                 </div>
 
                 <div className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {dayEvts.map((e) => {
-                    const isGoogle = e.source === 'google';
-                    return (
-                      <button
-                        key={`${e._id}-${e.startDate}`}
-                        type="button"
-                        onClick={() => openEdit(e)}
-                        className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition flex items-center gap-3"
-                      >
-                        {/* Time */}
-                        <div className="text-xs text-gray-500 dark:text-gray-400 w-20 shrink-0 text-right">
-                          {e.allDay ? (
-                            <span className="text-primary-600 font-medium">Toute la journée</span>
-                          ) : (
-                            <>
-                              <div>{format(new Date(e.startDate), 'HH:mm')}</div>
-                              <div className="text-gray-400">{format(new Date(e.endDate), 'HH:mm')}</div>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Coloured bar — blue for Google, calendar colour for FamilyApp */}
-                        <div
-                          className={`w-0.5 h-8 rounded-full shrink-0 ${
-                            isGoogle ? 'bg-blue-500' : 'bg-calendar'
-                          }`}
-                        />
-
-                        {/* Content */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            {isGoogle ? (
-                              <span className="w-3.5 h-3.5 rounded-sm bg-blue-500 text-white text-[9px] font-bold inline-flex items-center justify-center shrink-0">
-                                G
-                              </span>
-                            ) : e.recurrence ? (
-                              <Repeat className="w-3 h-3 text-gray-400 shrink-0" />
-                            ) : null}
-                            <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                              {e.title}
-                            </span>
-                          </div>
-                          {e.description && (
-                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                              {e.description}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Assignee avatars (FamilyApp events only) */}
-                        {!isGoogle && e.assignedTo && e.assignedTo.length > 0 && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            {e.assignedTo.slice(0, 4).map((u) => (
-                              <span
-                                key={u.id}
-                                className="w-6 h-6 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
-                                style={{ background: memberColorById.get(u.id) ?? '#9ca3af' }}
-                                title={`${u.firstName} ${u.lastName}`}
-                              >
-                                {u.firstName[0].toUpperCase()}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
+                  {dayEvts.map((e) => agendaRow(e))}
                 </div>
               </div>
             ))
@@ -642,7 +684,7 @@ export function CalendarPage() {
           <Input label="Description" value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Début" type="datetime-local" value={form.startDate}
               onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))} />
             <Input label="Fin" type="datetime-local" value={form.endDate}
@@ -792,7 +834,7 @@ export function CalendarPage() {
             <Input label="Description" value={googleForm.description}
               onChange={(e) => setGoogleForm((f) => ({ ...f, description: e.target.value }))} />
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input label="Début" type="datetime-local" value={googleForm.startDate}
                 onChange={(e) => setGoogleForm((f) => ({ ...f, startDate: e.target.value }))} />
               <Input label="Fin" type="datetime-local" value={googleForm.endDate}

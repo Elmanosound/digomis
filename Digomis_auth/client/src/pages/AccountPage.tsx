@@ -26,15 +26,15 @@ export function AccountPage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <TopBar />
-      <main className="mx-auto max-w-lg px-4 py-10">
+      <main className="mx-auto max-w-lg px-4 py-6 sm:py-10">
         <h1 className="text-2xl font-semibold">Mon compte</h1>
-        <div className="card mt-6 p-6">
+        <div className="card mt-6 p-5 sm:p-6">
           <p className="font-medium">{user?.firstName} {user?.lastName}</p>
-          <p className="text-sm text-zinc-400">{user?.email} · {user?.role === 'admin' ? 'Administrateur' : 'Membre'}</p>
+          <p className="break-words text-sm text-zinc-400">{user?.email} · {user?.role === 'admin' ? 'Administrateur' : 'Membre'}</p>
         </div>
-        <form onSubmit={onSubmit} className="card mt-4 space-y-4 p-6">
+        <form onSubmit={onSubmit} className="card mt-4 space-y-4 p-5 sm:p-6">
           <h2 className="font-semibold">Changer de mot de passe</h2>
           <ErrorBox message={error} />
           {done && <p className="text-sm text-emerald-400">Mot de passe mis à jour.</p>}
@@ -48,7 +48,7 @@ export function AccountPage() {
             <input id="new" type="password" className="input" required minLength={8} autoComplete="new-password"
               value={newPassword} onChange={(e) => setNew(e.target.value)} />
           </div>
-          <button className="btn-primary">Enregistrer</button>
+          <button className="btn-primary w-full sm:w-auto">Enregistrer</button>
         </form>
       </main>
     </div>

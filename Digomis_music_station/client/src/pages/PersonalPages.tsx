@@ -71,7 +71,7 @@ export function FavoritesPage() {
         tracks={data.tracks}
       />
       {data.tracks.length === 0
-        ? <EmptyState icon={Heart} title="Aucun favori">Cliquez sur le cœur d’un titre pour le retrouver ici.</EmptyState>
+        ? <EmptyState icon={Heart} title="Aucun favori">Touchez le cœur d’un titre pour le retrouver ici.</EmptyState>
         : <TrackList tracks={data.tracks} onFavoriteChange={(id, fav) => !fav && setData({ tracks: data.tracks.filter((t) => t.id !== id) })} />}
     </Page>
   );
@@ -84,7 +84,7 @@ export function HistoryPage() {
   const tracks = data.items.map((i) => i.track);
   return (
     <Page>
-      <h1 className="mb-6 text-3xl font-bold">Récemment écoutés</h1>
+      <h1 className="mb-4 text-2xl font-bold sm:mb-6 sm:text-3xl">Récemment écoutés</h1>
       {tracks.length === 0
         ? <EmptyState icon={History} title="Rien écouté pour l’instant">Les titres écoutés plus de 30 secondes apparaîtront ici.</EmptyState>
         : <TrackList tracks={tracks} />}
@@ -141,9 +141,9 @@ export function PlaylistPage() {
         title={p.name}
         meta={<>
           {plural(p.trackCount, 'titre')}{p.duration > 0 && <> · {formatDuration(p.duration)}</>}
-          <span className="ml-3 inline-flex gap-1 align-middle">
-            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { setName(p.name); setRenaming(true); }}><Pencil size={14} /> Renommer</button>
-            <button className="btn-ghost px-2 py-1 text-xs text-red-400 hover:bg-red-500/10" onClick={destroy}><Trash2 size={14} /> Supprimer</button>
+          <span className="flex justify-center gap-1 sm:ml-3 sm:inline-flex sm:align-middle">
+            <button className="btn-ghost px-3 py-2 text-xs sm:px-2 sm:py-1" onClick={() => { setName(p.name); setRenaming(true); }}><Pencil size={14} /> Renommer</button>
+            <button className="btn-ghost px-3 py-2 text-xs sm:px-2 sm:py-1 text-red-400 hover:bg-red-500/10" onClick={destroy}><Trash2 size={14} /> Supprimer</button>
           </span>
         </>}
         tracks={tracks}
@@ -159,12 +159,12 @@ export function PlaylistPage() {
         <EmptyState icon={ListMusic} title="Playlist vide">Ajoutez des titres avec le menu « … » d’un morceau ou d’un album.</EmptyState>
       ) : (
         <div className="flex gap-2">
-          <div className="flex-1">
-            <TrackList tracks={tracks} onRemove={remove}
+          <div className="min-w-0 flex-1">
+            <TrackList tracks={tracks} onRemove={remove} onMove={move}
               onFavoriteChange={(tid, favorite) => setData({ ...p, entries: p.entries.map((e) => (e.track.id === tid ? { ...e, track: { ...e.track, favorite } } : e)) })} />
           </div>
-          {/* Réorganisation simple : monter / descendre */}
-          <ul className="mt-9 w-8 shrink-0">
+          {/* Réorganisation simple : monter / descendre (dans le menu du titre sur écran tactile) */}
+          <ul className="mt-9 w-8 shrink-0 max-md:hidden touch:hidden">
             {p.entries.map((e, i) => (
               <li key={e.entryId} className="flex h-14 flex-col items-center justify-center">
                 <button className="text-zinc-600 hover:text-white disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Monter"><ArrowUp size={14} /></button>

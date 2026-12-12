@@ -21,24 +21,24 @@ export function Hero({ art, kicker, title, meta, tracks }: { art: ReactNode; kic
   const notify = useToast();
   const [adding, setAdding] = useState(false);
   return (
-    <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end">
-      <div className="w-48 shrink-0 self-center shadow-2xl sm:w-56 sm:self-auto">{art}</div>
-      <div className="min-w-0">
+    <div className="mb-6 flex flex-col gap-5 sm:mb-8 sm:gap-6 sm:flex-row sm:items-end">
+      <div className="w-44 shrink-0 self-center shadow-2xl sm:w-56 sm:self-auto">{art}</div>
+      <div className="min-w-0 text-center sm:text-left">
         <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">{kicker}</p>
-        <h1 className="mt-1 break-words text-3xl font-black tracking-tight sm:text-5xl">{title}</h1>
+        <h1 className="mt-1 break-words text-2xl font-black tracking-tight sm:text-5xl">{title}</h1>
         <div className="mt-3 text-sm text-zinc-300">{meta}</div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <button className="btn-primary rounded-full px-6" disabled={!tracks.length} onClick={() => player.playTracks(tracks, 0, { shuffle: false })}>
+        <div className="mt-5 flex flex-wrap justify-center gap-1.5 sm:mt-6 sm:gap-2 sm:justify-start">
+          <button className="btn-primary rounded-full px-4 sm:px-6" disabled={!tracks.length} onClick={() => player.playTracks(tracks, 0, { shuffle: false })}>
             <Play size={18} fill="currentColor" /> Lecture
           </button>
-          <button className="btn-secondary rounded-full" disabled={!tracks.length} onClick={() => player.playTracks(tracks, 0, { shuffle: true })}>
+          <button className="btn-secondary rounded-full px-3 sm:px-4" disabled={!tracks.length} onClick={() => player.playTracks(tracks, 0, { shuffle: true })}>
             <Shuffle size={18} /> Aléatoire
           </button>
-          <button className="btn-secondary rounded-full" disabled={!tracks.length} title="Ajouter à la file d’attente"
+          <button className="btn-secondary rounded-full px-3 sm:px-4" disabled={!tracks.length} title="Ajouter à la file d’attente" aria-label="Ajouter à la file d’attente"
             onClick={() => { player.addToQueue(tracks); notify(`${plural(tracks.length, 'titre')} ajoutés à la file`); }}>
             <ListEnd size={18} />
           </button>
-          <button className="btn-secondary rounded-full" disabled={!tracks.length} title="Ajouter à une playlist" onClick={() => setAdding(true)}>
+          <button className="btn-secondary rounded-full px-3 sm:px-4" disabled={!tracks.length} title="Ajouter à une playlist" aria-label="Ajouter à une playlist" onClick={() => setAdding(true)}>
             <ListPlus size={18} />
           </button>
         </div>

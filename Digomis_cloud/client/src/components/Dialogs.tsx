@@ -12,11 +12,11 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[6vh] sm:pt-[12vh] backdrop-blur-sm" onClick={onClose}>
       <div className={clsx('card w-full bg-zinc-900 p-5', wide ? 'max-w-lg' : 'max-w-sm')} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="truncate font-semibold">{title}</h2>
-          <button className="btn-ghost p-1.5" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
+          <button className="btn-ghost p-1.5 touch:-m-1 touch:p-2.5" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
         </div>
         {children}
       </div>
@@ -116,10 +116,10 @@ export function MoveDialog({ count, initialSpace, onSubmit, onClose }: {
           </span>
         ))}
       </div>
-      <ul className="mt-2 h-64 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-950 py-1 text-sm">
+      <ul className="mt-2 h-[min(16rem,45dvh)] overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-950 py-1 text-sm">
         {listing?.entries.filter((e) => e.isDir).map((e) => (
           <li key={e.path}>
-            <button className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-zinc-900" onClick={() => setPath(e.path)}>
+            <button className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-zinc-900 touch:py-3" onClick={() => setPath(e.path)}>
               <Folder size={16} className="text-sky-400" /> <span className="flex-1 truncate text-left">{e.name}</span> <ChevronRight size={14} className="text-zinc-600" />
             </button>
           </li>
@@ -127,7 +127,7 @@ export function MoveDialog({ count, initialSpace, onSubmit, onClose }: {
         {listing && !listing.entries.some((e) => e.isDir) && <li className="px-3 py-2 text-zinc-500">Aucun sous-dossier.</li>}
       </ul>
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="mt-4 flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <button className="btn-secondary" disabled={busy} onClick={() => go(true)}>Copier ici</button>
         <button className="btn-primary" disabled={busy} onClick={() => go(false)}>Déplacer ici</button>
       </div>

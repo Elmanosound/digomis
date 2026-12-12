@@ -24,12 +24,12 @@ export function ProfilePage() {
     <div className="max-w-lg mx-auto">
       <h2 className="text-2xl font-bold mb-6">Mon Profil</h2>
 
-      <div className="card p-6">
+      <div className="card p-4 sm:p-6">
         <div className="flex items-center gap-4 mb-6">
           <Avatar name={`${user?.firstName} ${user?.lastName}`} src={user?.avatarUrl} size="lg" />
-          <div>
+          <div className="min-w-0">
             <p className="font-semibold">{user?.firstName} {user?.lastName}</p>
-            <p className="text-sm text-gray-500">{user?.email}</p>
+            <p className="truncate text-sm text-gray-500">{user?.email}</p>
           </div>
         </div>
 

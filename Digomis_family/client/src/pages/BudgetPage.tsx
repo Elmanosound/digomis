@@ -150,20 +150,20 @@ export function BudgetPage() {
       </div>
 
       {/* ── Tab bar ─────────────────────────────────────────────────── */}
-      <div className="flex gap-1 mb-6 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 overflow-x-auto">
+      <div className="-mx-4 sm:mx-0 rounded-none sm:rounded-xl flex gap-1 mb-6 bg-gray-100 dark:bg-gray-800 px-4 py-1 sm:px-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => setTab(key)}
             className={clsx(
-              'flex-shrink-0 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium transition-colors',
+              'flex-shrink-0 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-medium transition-colors',
               tab === key
                 ? 'bg-white dark:bg-gray-700 text-budget shadow-sm'
                 : 'text-gray-500 hover:text-gray-700',
             )}
           >
             <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="hidden sm:inline">{label}</span>
+            <span>{label}</span>
           </button>
         ))}
       </div>

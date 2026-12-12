@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Écrans tactiles : rien n'y est survolable, ce qui apparaît au survol doit rester visible. */
+@custom-variant touch (@media (hover: none));
+
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-brand-400: #fb7185;
@@ -64,4 +67,18 @@ video::cue {
   color: #fff;
   font-size: clamp(16px, 2.6vw, 40px);
   line-height: 1.3;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, label, select {
+  touch-action: manipulation;
+}
+/* En dessous de 16 px, l'iPhone zoome dans la page dès qu'on touche un champ. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='range']), select, textarea {
+    font-size: 16px;
+  }
 }

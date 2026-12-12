@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Écrans tactiles : rien n'y est survolable, ce qui apparaît au survol doit rester visible. */
+@custom-variant touch (@media (hover: none));
+
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-brand-400: #34d399;
@@ -55,5 +58,65 @@
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, label, select {
+  touch-action: manipulation;
+}
+/* En dessous de 16 px, l'iPhone zoome dans la page dès qu'on touche un champ. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='range']), select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* Curseur de lecture et de volume : piste fine, mais zone de prise confortable. */
+.slider {
+  --track: linear-gradient(to right, var(--color-brand-500) var(--pct), #3f3f46 var(--pct));
+  width: 100%;
+  height: 1rem;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--track);
+}
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--track);
+}
+.slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  appearance: none;
+  border-radius: 9999px;
+  background: white;
+}
+.slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: white;
+}
+@media (pointer: coarse) {
+  .slider {
+    height: 2.5rem;
+  }
+  .slider::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
   }
 }

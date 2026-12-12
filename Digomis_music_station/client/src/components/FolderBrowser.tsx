@@ -29,14 +29,14 @@ export function FolderBrowser({ initial, onPick }: { initial: string; onPick: (p
       <ul className="max-h-60 overflow-y-auto py-1 text-sm">
         {data?.path && (
           <li>
-            <button type="button" className="flex w-full items-center gap-2 px-3 py-1.5 text-zinc-400 hover:bg-zinc-900" onClick={() => setCurrent(data.parent ?? '')}>
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 touch:py-3 text-zinc-400 hover:bg-zinc-900" onClick={() => setCurrent(data.parent ?? '')}>
               <ArrowUp size={14} /> Dossier parent
             </button>
           </li>
         )}
         {data?.dirs.map((d) => (
           <li key={d.path}>
-            <button type="button" className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-zinc-900" onClick={() => setCurrent(d.path)}>
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 touch:py-3 hover:bg-zinc-900" onClick={() => setCurrent(d.path)}>
               <Folder size={14} className="text-amber-400" /> <span className="flex-1 truncate text-left">{d.name}</span> <ChevronRight size={14} className="text-zinc-600" />
             </button>
           </li>

@@ -15,6 +15,7 @@
 
 import { getAccessToken } from '../../config/session';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -325,6 +326,9 @@ export function ChatBot() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  // Dans la messagerie, le bouton flottant recouvrirait « Envoyer » : masqué sur téléphone, remonté ailleurs.
+  const onChat = useLocation().pathname.startsWith('/chat');
+
   const suggestions = isFamilyActive ? FAMILY_SUGGESTIONS : GENERIC_SUGGESTIONS;
 
   return (
@@ -334,17 +338,17 @@ export function ChatBot() {
         <div
           className="
             fixed z-50
-            right-4 bottom-[5.5rem]
-            md:right-6 md:bottom-[4.5rem]
+            inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))]
+            sm:left-auto sm:right-4 sm:w-96
+            md:right-6
             lg:bottom-20
-            w-80 sm:w-96
             flex flex-col
             rounded-2xl overflow-hidden
             shadow-2xl
             bg-white dark:bg-gray-800
             border border-gray-200 dark:border-gray-700
           "
-          style={{ maxHeight: 'min(520px, calc(100dvh - 9rem))' }}
+          style={{ maxHeight: 'min(520px, calc(100dvh - 10rem))' }}
         >
           {/* ── Header ──────────────────────────────────────────────────── */}
           <div className="flex items-center justify-between px-4 py-3 bg-primary-600 text-white shrink-0">
@@ -504,7 +508,7 @@ export function ChatBot() {
 
                       {/* Copy on hover */}
                       {!isTyping && msg.content && (
-                        <div className="flex opacity-0 group-hover:opacity-100 transition-opacity mt-0.5 justify-end">
+                        <div className="flex opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity mt-0.5 justify-end">
                           <button
                             onClick={() => copyMessage(msg.content, i)}
                             className="flex items-center gap-1 text-[11px]
@@ -579,11 +583,11 @@ export function ChatBot() {
       <button
         onClick={() => setIsOpen(o => !o)}
         className={`
-          fixed z-50
-          right-4 bottom-[4.75rem]
-          md:right-6 md:bottom-6
+          fixed ${isOpen ? 'z-50' : 'z-30'}
+          right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))]
+          md:right-6 ${onChat ? 'lg:bottom-24' : 'lg:bottom-6'}
           w-12 h-12 rounded-full shadow-lg
-          flex items-center justify-center
+          ${onChat && !isOpen ? 'hidden lg:flex' : 'flex'} items-center justify-center
           transition-all duration-200 active:scale-95
           ${isOpen ? 'bg-gray-500 hover:bg-gray-600' : 'bg-primary-600 hover:bg-primary-700'}
         `}

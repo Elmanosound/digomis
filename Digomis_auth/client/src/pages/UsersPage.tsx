@@ -52,9 +52,9 @@ export function UsersPage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <TopBar />
-      <main className="mx-auto max-w-3xl px-4 py-10">
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
         <h1 className="text-2xl font-semibold">Comptes Digomis</h1>
         <p className="mt-1 text-zinc-400">Ces comptes donnent accès à toutes les applications du NAS.</p>
 
@@ -62,7 +62,7 @@ export function UsersPage() {
 
         <ul className="card mt-4 divide-y divide-zinc-800">
           {users.map((u) => (
-            <li key={u.id} className="flex items-center justify-between gap-3 px-5 py-3">
+            <li key={u.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
               <div className="min-w-0">
                 <p className="truncate font-medium">
                   {u.firstName} {u.lastName}
@@ -73,11 +73,11 @@ export function UsersPage() {
                 <p className="truncate text-sm text-zinc-400">{u.email}</p>
               </div>
               {u.id !== me?.id && (
-                <div className="flex shrink-0 gap-1">
+                <div className="-ml-3 flex shrink-0 justify-between gap-1 sm:ml-0">
                   <button className="btn-ghost text-sm" onClick={() => toggleRole(u)} title="Changer le rôle">
                     <Shield size={16} /> {u.role === 'admin' ? 'Retirer admin' : 'Passer admin'}
                   </button>
-                  <button className="btn-danger" onClick={() => remove(u)} title="Supprimer">
+                  <button className="btn-danger" onClick={() => remove(u)} title="Supprimer" aria-label={`Supprimer ${u.firstName}`}>
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -86,7 +86,7 @@ export function UsersPage() {
           ))}
         </ul>
 
-        <form onSubmit={onCreate} className="card mt-6 grid gap-4 p-6 sm:grid-cols-2">
+        <form onSubmit={onCreate} className="card mt-6 grid gap-4 p-4 sm:p-6 sm:grid-cols-2">
           <h2 className="flex items-center gap-2 font-semibold sm:col-span-2"><UserPlus size={18} /> Ajouter un compte</h2>
           <input className="input" placeholder="Prénom" required value={form.firstName}
             onChange={(e) => setForm({ ...form, firstName: e.target.value })} />

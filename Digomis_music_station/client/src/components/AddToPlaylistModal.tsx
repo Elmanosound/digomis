@@ -36,10 +36,10 @@ export function AddToPlaylistModal({ tracks, onClose }: { tracks: Track[]; onClo
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 p-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
       <div className="card w-full max-w-md bg-zinc-900 p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Ajouter {what} à une playlist</h2>
+          <h2 className="min-w-0 truncate font-semibold">Ajouter {what} à une playlist</h2>
           <button className="btn-ghost p-1.5" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
         </div>
         <form onSubmit={onCreate} className="mt-4 flex gap-2">
@@ -47,7 +47,7 @@ export function AddToPlaylistModal({ tracks, onClose }: { tracks: Track[]; onClo
           <button className="btn-primary px-3" disabled={!name.trim()} aria-label="Créer"><Plus size={18} /></button>
         </form>
         {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-        <ul className="mt-4 max-h-80 space-y-1 overflow-y-auto">
+        <ul className="mt-4 max-h-[45dvh] space-y-1 overflow-y-auto">
           {playlists.length === 0 && (
             <li className="flex items-center gap-2 px-2 py-4 text-sm text-zinc-500"><ListMusic size={16} /> Aucune playlist pour l’instant.</li>
           )}

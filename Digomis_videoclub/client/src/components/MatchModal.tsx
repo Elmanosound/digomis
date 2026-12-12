@@ -49,15 +49,15 @@ export function MatchModal({ type, itemId, initialQuery, initialYear, onClose, o
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[10vh] backdrop-blur-sm" onClick={onClose}>
-      <div className="card w-full max-w-2xl bg-zinc-900 p-6" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[5vh] sm:pt-[10vh] backdrop-blur-sm" onClick={onClose}>
+      <div className="card w-full max-w-2xl bg-zinc-900 p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Corriger l’identification</h2>
           <button className="btn-ghost" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
         </div>
         <form onSubmit={search} className="mt-4 flex gap-2">
-          <input className="input flex-1" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Titre" autoFocus />
-          <input className="input w-24" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Année" />
+          <input className="input min-w-0 flex-1" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Titre" autoFocus />
+          <input className="input w-20 shrink-0 sm:w-24" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Année" />
           <button className="btn-primary" disabled={busy || !query.trim()}><Search size={16} /></button>
         </form>
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}

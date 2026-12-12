@@ -30,20 +30,20 @@ export function MovieDetailPage() {
   }
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-dvh">
       <Backdrop path={m.backdropPath} />
       <Page className="relative">
-        <div className="flex flex-col gap-8 pt-[12vh] md:flex-row">
-          <div className="w-48 shrink-0 self-center md:w-64 md:self-start">
+        <div className="flex flex-col gap-6 pt-[6vh] md:flex-row md:gap-8 md:pt-[12vh]">
+          <div className="w-40 shrink-0 self-center md:w-64 md:self-start">
             <div className="aspect-[2/3] overflow-hidden rounded-2xl bg-zinc-900 shadow-2xl ring-1 ring-white/10">
               {poster && <img src={poster} alt={m.title} className="h-full w-full object-cover" />}
             </div>
           </div>
 
           <div className="max-w-3xl">
-            <h1 className="text-3xl font-black tracking-tight sm:text-5xl">{m.title}</h1>
-            {m.originalTitle && <p className="mt-1 text-zinc-400 italic">{m.originalTitle}</p>}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300">
+            <h1 className="break-words text-center text-3xl font-black md:text-left tracking-tight sm:text-5xl">{m.title}</h1>
+            {m.originalTitle && <p className="mt-1 text-center text-zinc-400 italic md:text-left">{m.originalTitle}</p>}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 md:justify-start gap-y-2 text-sm text-zinc-300">
               {m.year && <span>{m.year}</span>}
               {formatRuntime(m.runtime) && <span>{formatRuntime(m.runtime)}</span>}
               {m.rating && (
@@ -68,14 +68,14 @@ export function MovieDetailPage() {
               </div>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link to={`/watch/movie/${m.id}`} className="btn-light">
+            <div className="mt-6 flex flex-wrap gap-2 sm:gap-3">
+              <Link to={`/watch/movie/${m.id}`} className="btn-light w-full sm:w-auto">
                 <Play size={18} fill="currentColor" /> {resumable ? 'Reprendre' : 'Lecture'}
               </Link>
               {resumable && (
-                <Link to={`/watch/movie/${m.id}?restart=1`} className="btn-secondary"><RotateCcw size={18} /> Depuis le début</Link>
+                <Link to={`/watch/movie/${m.id}?restart=1`} className="btn-secondary flex-1 whitespace-nowrap sm:flex-none"><RotateCcw size={18} /> Depuis le début</Link>
               )}
-              <button className="btn-secondary" onClick={toggleWatched}>
+              <button className="btn-secondary flex-1 whitespace-nowrap sm:flex-none" onClick={toggleWatched}>
                 {p?.completed ? <><EyeOff size={18} /> Marquer non vu</> : <><Eye size={18} /> Marquer vu</>}
               </button>
               {isAdmin && config.tmdbEnabled && (
@@ -83,7 +83,7 @@ export function MovieDetailPage() {
               )}
             </div>
 
-            <dl className="mt-10 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+            <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm sm:mt-10 sm:grid-cols-2 sm:gap-x-8">
               {m.releaseDate && (<><dt className="text-zinc-500">Sortie</dt><dd>{formatDate(m.releaseDate)}</dd></>)}
               {m.subtitles.length > 0 && (
                 <>

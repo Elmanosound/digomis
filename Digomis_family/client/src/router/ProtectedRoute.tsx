@@ -14,7 +14,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (status === 'authenticated') return <>{children}</>;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 text-center text-gray-900 dark:text-white">
+    <div className="min-h-dvh flex items-center justify-center p-6 text-center text-gray-900 dark:text-white">
       {status === 'error' ? (
         <div>
           <p className="text-lg font-semibold">Impossible d'ouvrir Digomis Family</p>

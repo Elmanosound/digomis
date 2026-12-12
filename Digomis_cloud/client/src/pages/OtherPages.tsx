@@ -39,7 +39,7 @@ export function SearchPage() {
               const folder = h.isDir ? h.path : h.path.split('/').slice(0, -1).join('/') || '/';
               return (
                 <li key={`${h.space}${h.path}`}>
-                  <Link to={filesRoute(h.space, folder)} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/5">
+                  <Link to={filesRoute(h.space, folder)} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-white/5">
                     <FileThumb space={h.space} path={h.path} name={h.name} kind={h.kind} className="h-10 w-10 shrink-0 overflow-hidden rounded" iconClassName="h-7 w-7" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{h.name}</p>
@@ -88,7 +88,7 @@ export function TrashPage() {
             : (
               <ul className="divide-y divide-zinc-900">
                 {data.items.map((it) => (
-                  <li key={it.id} className="flex items-center gap-3 py-2.5">
+                  <li key={it.id} className="flex items-center gap-2 py-2.5 sm:gap-3">
                     <KindIcon kind={it.isDir ? 'folder' : 'other'} className="h-7 w-7 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{it.name}</p>
@@ -96,8 +96,8 @@ export function TrashPage() {
                         {spaceLabel(it.space)}{it.originalPath} · {formatBytes(it.size)} · supprimé {formatWhen(it.deletedAt).toLowerCase()}
                       </p>
                     </div>
-                    <button className="btn-ghost text-sm" onClick={() => restore(it)}><RotateCcw size={16} /> Restaurer</button>
-                    <button className="btn-ghost p-2 text-red-400" onClick={() => destroy([it.id])} aria-label="Supprimer définitivement"><Trash2 size={16} /></button>
+                    <button className="btn-ghost min-h-11 text-sm sm:min-h-0" aria-label={`Restaurer ${it.name}`} onClick={() => restore(it)}><RotateCcw size={18} /> <span className="hidden sm:inline">Restaurer</span></button>
+                    <button className="btn-ghost p-2 text-red-400 touch:h-11 touch:w-11" onClick={() => destroy([it.id])} aria-label="Supprimer définitivement"><Trash2 size={16} /></button>
                   </li>
                 ))}
               </ul>
@@ -124,7 +124,7 @@ export function SharesPage() {
   return (
     <Page>
       <h1 className="text-2xl font-bold">Liens partagés</h1>
-      <p className="mb-6 mt-1 text-sm text-zinc-400">Liens publics que vous avez créés (clic droit sur un fichier → « Partager un lien »).</p>
+      <p className="mb-6 mt-1 text-sm text-zinc-400">Liens publics que vous avez créés (menu d’un fichier → « Partager un lien »).</p>
       {error ? <ErrorState message={error} onRetry={reload} />
         : loading && !data ? <Spinner />
           : !data?.shares.length ? <EmptyState icon={Link2} title="Aucun lien partagé" />
@@ -133,7 +133,7 @@ export function SharesPage() {
                 {data.shares.map((s) => {
                   const expired = s.expiresAt && new Date(s.expiresAt) < new Date();
                   return (
-                    <li key={s.id} className="flex items-center gap-3 py-2.5">
+                    <li key={s.id} className="flex items-center gap-2 py-2.5 sm:gap-3">
                       <KindIcon kind={s.isDir ? 'folder' : 'other'} className="h-7 w-7 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{s.name}</p>
@@ -142,8 +142,8 @@ export function SharesPage() {
                           {expired ? <span className="text-red-400">expiré</span> : s.expiresAt ? `expire le ${new Date(s.expiresAt).toLocaleDateString('fr-FR')}` : 'sans expiration'}
                         </p>
                       </div>
-                      <button className="btn-ghost text-sm" onClick={() => copy(s)}>{copied === s.id ? <Check size={16} /> : <Copy size={16} />} Copier</button>
-                      <button className="btn-ghost p-2 text-red-400" onClick={() => revoke(s)} aria-label="Supprimer le lien"><Trash2 size={16} /></button>
+                      <button className="btn-ghost min-h-11 text-sm sm:min-h-0" aria-label="Copier le lien" onClick={() => copy(s)}>{copied === s.id ? <Check size={16} /> : <Copy size={16} />} <span className="hidden sm:inline">Copier</span></button>
+                      <button className="btn-ghost p-2 text-red-400 touch:h-11 touch:w-11" onClick={() => revoke(s)} aria-label="Supprimer le lien"><Trash2 size={16} /></button>
                     </li>
                   );
                 })}

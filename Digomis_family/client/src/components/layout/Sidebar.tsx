@@ -28,7 +28,7 @@ export function Sidebar() {
   const [showFamilies, setShowFamilies] = useState(false);
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 h-screen bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 fixed left-0 top-0">
+    <aside className="hidden lg:flex flex-col w-64 h-dvh bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 fixed left-0 top-0">
       {/* Logo */}
       <div className="flex items-center gap-3 px-6 py-5 border-b border-gray-200 dark:border-gray-700">
         <Users className="w-8 h-8 text-primary-600" />

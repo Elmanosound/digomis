@@ -37,7 +37,7 @@ export function SearchPage() {
       {nothing && <EmptyState icon={SearchX} title={`Aucun résultat pour « ${debounced} »`} />}
 
       {!loading && movies.data && movies.data.items.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="mb-4 text-xl font-semibold">Films</h2>
           <PosterGrid>
             {movies.data.items.map((m) => (
@@ -47,7 +47,7 @@ export function SearchPage() {
         </section>
       )}
       {!loading && series.data && series.data.items.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="mb-4 text-xl font-semibold">Séries</h2>
           <PosterGrid>
             {series.data.items.map((s) => (

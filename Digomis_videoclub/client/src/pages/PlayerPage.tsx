@@ -13,10 +13,12 @@ import {
 import type { MediaKind, PlaybackInfo, PlaybackRequest } from '@digomis-videoclub/shared';
 import { api } from '../lib/api';
 import { clientCaps } from '../lib/caps';
+import { isTouch } from '../lib/touch';
 import { Spinner } from '../components/Spinner';
 
 const SAVE_EVERY_S = 10;
 const SEEK_DEBOUNCE_MS = 350;
+const DOUBLE_TAP_MS = 300;
 
 function fmtTime(s: number): string {
   if (!Number.isFinite(s) || s < 0) s = 0;
@@ -55,6 +57,11 @@ export function PlayerPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(true);
   const [showNext, setShowNext] = useState(false);
+  // Au doigt : commandes au centre, toucher pour les afficher, double toucher pour sauter de 10 s.
+  const [touch] = useState(isTouch);
+  const [jump, setJump] = useState<-1 | 1 | null>(null);
+  const lastTap = useRef(0);
+  const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const lastSaved = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -192,8 +199,17 @@ export function PlayerPage() {
   }, []);
 
   const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else rootRef.current?.requestFullscreen().catch(() => {});
+    const root = rootRef.current;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (root?.requestFullscreen) {
+      // Téléphone Android : l'image passe en paysage avec le plein écran (refusé ailleurs, sans gravité).
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+      root.requestFullscreen().then(() => (isTouch() ? orientation.lock?.('landscape') : undefined)).catch(() => {});
+    } else {
+      // iPhone : seul le lecteur du système sait passer en plein écran.
+      (videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null)?.webkitEnterFullscreen?.();
+    }
   }, []);
 
   useEffect(() => {
@@ -225,6 +241,26 @@ export function PlayerPage() {
   useEffect(() => {
     if (!menu) poke();
   }, [menu, poke]);
+
+  const onTap = (e: React.MouseEvent) => {
+    if (menu) return setMenu(null);
+    const now = Date.now();
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      const side = e.clientX < window.innerWidth / 2 ? -1 : 1;
+      seekTo(timeRef.current + side * 10);
+      setJump(side);
+      clearTimeout(jumpTimer.current);
+      jumpTimer.current = setTimeout(() => setJump(null), 600);
+      lastTap.current = now;
+      return;
+    }
+    lastTap.current = now;
+    if (chromeVisible && !paused) {
+      clearTimeout(hideTimer.current);
+      setChromeVisible(false);
+    } else poke();
+  };
+  useEffect(() => () => clearTimeout(jumpTimer.current), []);
 
   // ── Clavier ────────────────────────────────────────────────
   useEffect(() => {
@@ -310,7 +346,7 @@ export function PlayerPage() {
   // ── Rendu ──────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-black text-center">
         <p>{error}</p>
         <button className="btn-secondary" onClick={() => navigate(-1)}>Retour</button>
       </div>
@@ -328,8 +364,7 @@ export function PlayerPage() {
     <div
       ref={rootRef}
       className={`fixed inset-0 select-none bg-black ${chromeVisible ? '' : 'cursor-none'}`}
-      onMouseMove={poke}
-      onTouchStart={poke}
+      onMouseMove={touch ? undefined : poke}
     >
       <video
         key={info.id}
@@ -338,8 +373,8 @@ export function PlayerPage() {
         className="h-full w-full"
         autoPlay
         playsInline
-        onClick={() => (menu ? setMenu(null) : togglePlay())}
-        onDoubleClick={toggleFullscreen}
+        onClick={(e) => (touch ? onTap(e) : menu ? setMenu(null) : togglePlay())}
+        onDoubleClick={touch ? undefined : toggleFullscreen}
         onLoadedMetadata={(e) => {
           const v = e.currentTarget;
           if (Number.isFinite(v.duration)) setVideoDuration(v.duration);
@@ -401,11 +436,28 @@ export function PlayerPage() {
         </div>
       )}
 
+      {jump && (
+        <div className={`pointer-events-none absolute inset-y-0 flex w-1/3 items-center justify-center bg-white/10 text-lg font-semibold ${jump < 0 ? 'left-0 rounded-r-full' : 'right-0 rounded-l-full'}`}>
+          {jump < 0 ? '− 10 s' : '+ 10 s'}
+        </div>
+      )}
+
+      {/* Commandes au centre, pour le pouce */}
+      {touch && !videoError && (
+        <div className={`pointer-events-none absolute inset-0 flex items-center justify-center gap-8 bg-black/30 transition-opacity duration-300 ${chromeVisible ? 'opacity-100' : 'opacity-0'}`}>
+          <BigButton shown={chromeVisible} label="Reculer de 10 s" onClick={() => { seekTo(timeRef.current - 10); poke(); }}><RotateCcw size={26} /></BigButton>
+          <BigButton shown={chromeVisible && !waiting} label={paused ? 'Lecture' : 'Pause'} onClick={togglePlay} big>
+            {paused ? <Play size={34} className="ml-1 fill-current" /> : <Pause size={34} className="fill-current" />}
+          </BigButton>
+          <BigButton shown={chromeVisible} label="Avancer de 10 s" onClick={() => { seekTo(timeRef.current + 10); poke(); }}><RotateCw size={26} /></BigButton>
+        </div>
+      )}
+
       {/* Barre de titre */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent p-4 transition-opacity duration-300 sm:p-6 ${chromeVisible ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent pb-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] transition-opacity duration-300 sm:pb-6 sm:pt-6 ${chromeVisible ? 'opacity-100' : 'opacity-0'}`}
       >
-        <div className="pointer-events-auto flex items-center gap-4">
+        <div className={`flex items-center gap-4 ${chromeVisible || !touch ? 'pointer-events-auto' : ''}`}>
           <button onClick={() => navigate(info.backTo)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 hover:bg-white/20" aria-label="Retour">
             <ArrowLeft />
           </button>
@@ -418,10 +470,11 @@ export function PlayerPage() {
 
       {/* Commandes */}
       <div
-        className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-3 pt-12 transition-opacity duration-300 sm:px-6 ${chromeVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        onPointerDown={poke}
+        className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-12 transition-opacity duration-300 ${chromeVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       >
         {/* Barre de progression */}
-        <div className="group relative flex h-5 items-center">
+        <div className="group relative flex h-5 items-center touch:h-8">
           <div className="pointer-events-none absolute inset-x-0 h-1 rounded-full bg-white/20 group-hover:h-1.5">
             <div className="absolute inset-y-0 left-0 rounded-full bg-white/30" style={{ width: `${bufPct}%` }} />
             <div className="absolute inset-y-0 left-0 rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
@@ -443,15 +496,16 @@ export function PlayerPage() {
               if (scrub != null) seekTo(scrub);
               setScrub(null);
             }}
-            className="absolute inset-x-0 h-5 w-full cursor-pointer opacity-0"
+            className="absolute inset-x-0 h-full w-full cursor-pointer touch-none opacity-0"
           />
           <div
-            className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-white opacity-0 shadow group-hover:opacity-100"
+            className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-white opacity-0 shadow group-hover:opacity-100 touch:h-4 touch:w-4 touch:opacity-100"
             style={{ left: `${pct}%` }}
           />
         </div>
 
         <div className="mt-1 flex items-center gap-1 sm:gap-2">
+          {!touch && <>
           <CtrlButton label={paused ? 'Lecture' : 'Pause'} onClick={togglePlay}>
             {paused ? <Play className="fill-current" /> : <Pause className="fill-current" />}
           </CtrlButton>
@@ -475,7 +529,8 @@ export function PlayerPage() {
               className="hidden w-20 accent-white sm:block"
             />
           </div>
-          <span className="ml-2 text-sm tabular-nums text-zinc-200">
+          </>}
+          <span className="text-sm sm:ml-2 tabular-nums text-zinc-200">
             {fmtTime(shown)} <span className="text-zinc-500">/ {duration ? fmtTime(duration) : '–:––'}</span>
           </span>
 
@@ -537,7 +592,7 @@ export function PlayerPage() {
       </div>
 
       {showNext && info.next && (
-        <button onClick={goNext} className="btn-light absolute bottom-28 right-6 shadow-2xl">
+        <button onClick={goNext} className="btn-light absolute bottom-28 right-[max(1.5rem,env(safe-area-inset-right))] shadow-2xl">
           <SkipForward size={18} /> Épisode suivant
         </button>
       )}
@@ -565,13 +620,25 @@ export function PlayerPage() {
   );
 }
 
+function BigButton({ label, onClick, children, big, shown }: { label: string; onClick: () => void; children: ReactNode; big?: boolean; shown: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      className={`flex items-center justify-center rounded-full bg-black/50 text-white transition active:scale-90 ${big ? 'h-18 w-18' : 'h-13 w-13'} ${shown ? 'pointer-events-auto' : 'pointer-events-none opacity-0'}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function CtrlButton({ label, onClick, children, active }: { label: string; onClick: () => void; children: ReactNode; active?: boolean }) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-white/15 ${active ? 'text-brand-400' : 'text-white'}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15 touch:h-11 touch:w-11 ${active ? 'text-brand-400' : 'text-white'}`}
     >
       {children}
     </button>
@@ -580,7 +647,7 @@ function CtrlButton({ label, onClick, children, active }: { label: string; onCli
 
 function Popover({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="absolute bottom-12 right-0 z-10 max-h-[60vh] w-72 overflow-y-auto rounded-xl border border-white/10 bg-zinc-900/95 py-2 shadow-2xl backdrop-blur">
+    <div className="absolute bottom-12 right-0 z-10 max-h-[60dvh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/10 bg-zinc-900/95 py-2 shadow-2xl backdrop-blur">
       <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">{title}</p>
       {children}
     </div>
@@ -589,7 +656,7 @@ function Popover({ title, children }: { title: string; children: ReactNode }) {
 
 function MenuItem({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/10">
+    <button onClick={onClick} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/10 touch:py-3">
       <Check size={16} className={selected ? 'text-brand-400' : 'invisible'} />
       <span className="min-w-0 flex-1">{children}</span>
     </button>
