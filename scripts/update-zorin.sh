@@ -20,10 +20,16 @@ step "Récupération de la dernière version"
 if [[ -d .git ]] && git remote get-url origin >/dev/null 2>&1; then
   before="$(as_user git rev-parse --short HEAD)"
   as_user git pull --ff-only
-  log "Version : $before → $(as_user git rev-parse --short HEAD)"
+  after="$(as_user git rev-parse --short HEAD)"
+  log "Version : $before → $after"
+  # Les scripts eux-mêmes ont pu changer (nouvelle appli…) : on repart avec les nouveaux.
+  [[ "$before" == "$after" ]] || exec bash "$SCRIPT_DIR/update-zorin.sh"
 else
   warn "Pas de dépôt git distant : on recompile les fichiers présents"
 fi
+
+# Avant la sauvegarde, qui exporte la base de chaque application.
+ensure_databases
 
 step "Sauvegarde avant mise à jour"
 bash "$SCRIPT_DIR/backup.sh" || warn "Sauvegarde impossible, on continue"
@@ -42,9 +48,11 @@ for entry in "${APPS[@]}"; do
   install_service "$name" "$dir"
 done
 systemctl daemon-reload
+open_firewall
 ok=1
 for entry in "${APPS[@]}"; do
   IFS='|' read -r _ name port _ <<<"$entry"
+  systemctl enable "$name" >/dev/null 2>&1
   systemctl restart "$name"
   wait_health "$port" "$name" || ok=0
 done

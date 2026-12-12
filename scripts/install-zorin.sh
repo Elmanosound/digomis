@@ -10,7 +10,7 @@
 #    sudo bash scripts/install-zorin.sh     # 2e lancement : installe tout
 #
 #  Met en place : Node.js 24, PostgreSQL, les services systemd digomis-auth,
-#  digomis-videoclub, digomis-music et digomis-cloud (démarrés avec le PC), la sauvegarde quotidienne et
+#  digomis-videoclub, digomis-music, digomis-cloud et digomis-family (démarrés avec le PC), la sauvegarde quotidienne et
 #  l'application de bureau « Digomis ». Peut être relancé sans risque.
 #  Guide détaillé : docs/install-zorin.md
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -67,20 +67,7 @@ log "Node.js $(node --version)"
 step "4/8 — PostgreSQL"
 command -v psql >/dev/null || apt-get install -y -qq postgresql postgresql-contrib >/dev/null
 systemctl enable --now postgresql >/dev/null 2>&1
-psql_su() { sudo -u postgres psql -v ON_ERROR_STOP=1 -qtAc "$1"; }
-if [[ "$(psql_su "SELECT 1 FROM pg_roles WHERE rolname='digomis'")" == "1" ]]; then
-  psql_su "ALTER ROLE digomis WITH LOGIN PASSWORD '$DB_PASSWORD'"
-else
-  psql_su "CREATE ROLE digomis WITH LOGIN PASSWORD '$DB_PASSWORD'"
-fi
-for entry in "${APPS[@]}"; do
-  IFS='|' read -r _ _ _ db <<<"$entry"
-  if [[ "$(psql_su "SELECT 1 FROM pg_database WHERE datname='$db'")" != "1" ]]; then
-    psql_su "CREATE DATABASE $db OWNER digomis ENCODING 'UTF8' TEMPLATE template0"
-    log "Base $db créée"
-  fi
-  sudo -u postgres psql -qd "$db" -c "GRANT ALL ON SCHEMA public TO digomis" >/dev/null
-done
+ensure_databases
 log "PostgreSQL $(psql --version | awk '{print $3}') prêt"
 
 # ── 5. Build des applications ────────────────────────────────────────────────
@@ -105,13 +92,7 @@ for entry in "${APPS[@]}"; do
   wait_health "$port" "$name" || true
 done
 
-if [[ "$OPEN_FIREWALL" == "yes" ]] && command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
-  for entry in "${APPS[@]}"; do
-    IFS='|' read -r _ _ port _ <<<"$entry"
-    ufw allow "$port/tcp" comment "Digomis" >/dev/null
-  done
-  log "Pare-feu : ports Digomis ouverts"
-fi
+open_firewall
 
 # ── 7. Sauvegardes ───────────────────────────────────────────────────────────
 step "7/8 — Sauvegarde quotidienne"
@@ -143,11 +124,12 @@ echo -e "    Portail   : http://${IP}:4000"
 echo -e "    Videoclub : http://${IP}:4100"
 echo -e "    Musique   : http://${IP}:4300"
 echo -e "    Cloud     : http://${IP}:4200"
+echo -e "    Family    : http://${IP}:4400"
 echo -e "  ${BOLD}Premier pas :${NC} créez votre compte (il devient administrateur),"
 echo -e "    puis, dans chaque appli, menu → Bibliothèques."
 echo
 echo -e "  ${BOLD}Commandes utiles :${NC}"
-echo -e "    systemctl status digomis-auth digomis-videoclub digomis-music digomis-cloud"
+echo -e "    systemctl status digomis-auth digomis-videoclub digomis-music digomis-cloud digomis-family"
 echo -e "    sudo journalctl -u digomis-videoclub -f        # logs en direct"
 echo -e "    sudo bash scripts/update-zorin.sh              # mise à jour"
 echo -e "    sudo bash scripts/backup.sh                    # sauvegarde immédiate"

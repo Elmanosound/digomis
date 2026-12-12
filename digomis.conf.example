@@ -49,6 +49,18 @@ CLOUD_MAX_UPLOAD_MB=0
 # Jours de conservation dans la corbeille
 CLOUD_TRASH_DAYS=30
 
+# ── Family (agenda, listes, budget, repas) ──────────────────────────────────
+# Tout est facultatif, l'appli marche sans rien remplir ici.
+# Adresse du mini PC dans les liens d'invitation (vide = détectée toute seule)
+PUBLIC_HOST=
+# Assistant IA local : adresse de LM Studio (ex. http://192.168.1.20:1234)
+LM_STUDIO_URL=
+LM_STUDIO_MODEL=
+# Synchronisation Google Agenda (identifiants OAuth de console.cloud.google.com)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=
+
 # ── Comptes ──────────────────────────────────────────────────────────────────
 # first-user : seul le 1er compte (admin) s'inscrit seul, les autres sont créés
 #              par l'admin depuis le portail (recommandé)
@@ -68,5 +80,5 @@ BACKUP_DIR=
 BACKUP_RETENTION_DAYS=14
 
 # ── Pare-feu ─────────────────────────────────────────────────────────────────
-# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100, 4200, 4300) au réseau local
+# yes : si ufw est actif, ouvre les ports Digomis (4000, 4100, 4200, 4300, 4400) au réseau local
 OPEN_FIREWALL=yes

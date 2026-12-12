@@ -1,0 +1,31 @@
+{
+  "name": "digomis-family",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server && npm run test -w client"
+  },
+  "overrides": {
+    "ws": "^8.23.2",
+    "gaxios": "^7.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.1.0",
+    "typescript": "^5.8.3"
+  },
+  "description": "Digomis Family — agenda, listes, budget et repas de la famille"
+}

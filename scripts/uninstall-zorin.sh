@@ -66,8 +66,9 @@ if [[ "$PURGE" == "yes" ]]; then
   echo
   echo -e "${RED}${BOLD}  ATTENTION : suppression DÉFINITIVE de :${NC}"
   echo    "    - les comptes, l'historique, les playlists, la corbeille et les liens de partage"
-  echo    "      (bases PostgreSQL digomis_auth, digomis_videoclub, digomis_music, digomis_cloud)"
+  echo    "      (bases PostgreSQL digomis_auth, digomis_videoclub, digomis_music, digomis_cloud, digomis_family)"
   echo    "    - TOUS les fichiers du Cloud : $CLOUD_STORAGE_DIR"
+  echo    "    - les photos et justificatifs de Digomis Family"
   echo    "    - le dossier d'installation : $INSTALL_DIR"
   echo    "  Les films et la musique de vos disques ne sont PAS touchés."
   echo

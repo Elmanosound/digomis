@@ -126,9 +126,37 @@ services:
     ports:
       - "4200:4200"
 
+  # ── Family ───────────────────────────────────────────────
+  # Pile créée avant l'ajout de Family : la base est à créer une fois à la main :
+  #   docker compose exec postgres createdb -U digomis digomis_family
+  family:
+    build: ./Digomis_family
+    container_name: digomis-family
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_family
+      AUTH_INTERNAL_URL: http://auth:4000
+      # Adresse du mini PC à mettre dans les liens d'invitation (ex. 192.168.1.50)
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      LM_STUDIO_URL: ${LM_STUDIO_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+    volumes:
+      # Photos et justificatifs envoyés par la famille.
+      - family_uploads:/app/server/uploads
+    ports:
+      - "4400:4400"
+
 volumes:
   postgres_data:
   auth_keys:
   videoclub_data:
   music_data:
+  family_uploads:
   cloud_data:

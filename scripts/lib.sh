@@ -19,6 +19,7 @@ APPS=(
   "Digomis_videoclub|digomis-videoclub|4100|digomis_videoclub"
   "Digomis_music_station|digomis-music|4300|digomis_music"
   "Digomis_cloud|digomis-cloud|4200|digomis_cloud"
+  "Digomis_family|digomis-family|4400|digomis_family"
 )
 
 require_root() {
@@ -95,6 +96,7 @@ write_env_files() {
   local vc_env="$INSTALL_DIR/Digomis_videoclub/server/.env"
   local music_env="$INSTALL_DIR/Digomis_music_station/server/.env"
   local cloud_env="$INSTALL_DIR/Digomis_cloud/server/.env"
+  local family_env="$INSTALL_DIR/Digomis_family/server/.env"
   local stream_secret music_secret cloud_secret
   stream_secret="$(env_get "$vc_env" STREAM_SECRET)"
   [[ -n "$stream_secret" ]] || stream_secret="$(openssl rand -hex 32)"
@@ -112,7 +114,7 @@ PORT=4000
 DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_auth
 REGISTRATION=${REGISTRATION}
 KEYS_DIR=${INSTALL_DIR}/Digomis_auth/server/data/keys
-APPS_ENABLED=videoclub,music,cloud
+APPS_ENABLED=videoclub,music,cloud,family
 COOKIE_SECURE=false
 EOF
 
@@ -163,8 +165,54 @@ TRASH_DAYS=${CLOUD_TRASH_DAYS}
 FILE_SECRET=${cloud_secret}
 EOF
 
-  chown "$APP_USER:$APP_USER" "$auth_env" "$vc_env" "$music_env" "$cloud_env"
-  chmod 600 "$auth_env" "$vc_env" "$music_env" "$cloud_env"
+  cat > "$family_env" <<EOF
+# Généré par scripts/install-zorin.sh à partir de digomis.conf — ne pas éditer.
+NODE_ENV=production
+PORT=4400
+DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_family
+AUTH_PORT=4000
+AUTH_INTERNAL_URL=http://localhost:4000
+PUBLIC_HOST=${PUBLIC_HOST:-}
+LM_STUDIO_URL=${LM_STUDIO_URL:-}
+LM_STUDIO_MODEL=${LM_STUDIO_MODEL:-}
+GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI:-}
+EOF
+
+  chown "$APP_USER:$APP_USER" "$auth_env" "$vc_env" "$music_env" "$cloud_env" "$family_env"
+  chmod 600 "$auth_env" "$vc_env" "$music_env" "$cloud_env" "$family_env"
+}
+
+# Rôle PostgreSQL et base de chaque application (celles qui existent sont gardées).
+ensure_databases() {
+  local db
+  psql_su() { sudo -u postgres psql -v ON_ERROR_STOP=1 -qtAc "$1"; }
+  if [[ "$(psql_su "SELECT 1 FROM pg_roles WHERE rolname='digomis'")" == "1" ]]; then
+    psql_su "ALTER ROLE digomis WITH LOGIN PASSWORD '$DB_PASSWORD'"
+  else
+    psql_su "CREATE ROLE digomis WITH LOGIN PASSWORD '$DB_PASSWORD'"
+  fi
+  for entry in "${APPS[@]}"; do
+    IFS='|' read -r _ _ _ db <<<"$entry"
+    if [[ "$(psql_su "SELECT 1 FROM pg_database WHERE datname='$db'")" != "1" ]]; then
+      psql_su "CREATE DATABASE $db OWNER digomis ENCODING 'UTF8' TEMPLATE template0"
+      log "Base $db créée"
+    fi
+    sudo -u postgres psql -qd "$db" -c "GRANT ALL ON SCHEMA public TO digomis" >/dev/null
+  done
+}
+
+# Ouvre les ports des applications si ufw est actif.
+open_firewall() {
+  local port
+  if [[ "$OPEN_FIREWALL" == "yes" ]] && command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+    for entry in "${APPS[@]}"; do
+      IFS='|' read -r _ _ port _ <<<"$entry"
+      ufw allow "$port/tcp" comment "Digomis" >/dev/null
+    done
+    log "Pare-feu : ports Digomis ouverts"
+  fi
 }
 
 # ffmpeg (conversion des vidéos) et, si possible, l'accélération par la puce graphique.

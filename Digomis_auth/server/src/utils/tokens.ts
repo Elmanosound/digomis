@@ -16,6 +16,8 @@ export interface AccessClaims {
   sub: string;
   email: string;
   name: string;
+  given_name: string;
+  family_name: string;
   role: string;
 }
 
@@ -24,6 +26,8 @@ export async function signAccessToken(user: TokenUser): Promise<string> {
   return new SignJWT({
     email: user.email,
     name: `${user.firstName} ${user.lastName}`.trim(),
+    given_name: user.firstName,
+    family_name: user.lastName,
     role: user.role,
   })
     .setProtectedHeader({ alg: SIGNING_ALG, kid })

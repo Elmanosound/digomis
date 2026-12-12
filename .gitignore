@@ -23,3 +23,6 @@ digomis.conf
 backups/
 logs/
 cloud-storage/
+
+# Photos et justificatifs de Digomis Family
+Digomis_family/server/uploads/

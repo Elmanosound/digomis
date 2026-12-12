@@ -88,6 +88,28 @@
         "Digomis_cloud"
       ],
       "port": 4210
+    },
+    {
+      "name": "family-api",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev:server",
+        "--prefix",
+        "Digomis_family"
+      ],
+      "port": 4400
+    },
+    {
+      "name": "family",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev:client",
+        "--prefix",
+        "Digomis_family"
+      ],
+      "port": 4410
     }
   ]
 }

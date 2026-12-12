@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Cloud, Film, Music } from 'lucide-react';
+import { Cloud, Film, Music, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -17,6 +17,7 @@ const ICONS: Record<string, { icon: typeof Film; color: string }> = {
   videoclub: { icon: Film, color: 'from-rose-500 to-orange-500' },
   music: { icon: Music, color: 'from-emerald-500 to-teal-500' },
   cloud: { icon: Cloud, color: 'from-sky-500 to-indigo-500' },
+  family: { icon: Users, color: 'from-amber-500 to-yellow-500' },
 };
 
 export function PortalPage() {
@@ -34,7 +35,7 @@ export function PortalPage() {
         <h1 className="text-2xl font-semibold">Bonjour {user?.firstName} 👋</h1>
         <p className="mt-1 text-zinc-400">Choisissez une application.</p>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {apps.map((app) => {
             const { icon: Icon, color } = ICONS[app.id] ?? ICONS.cloud;
             const content = (

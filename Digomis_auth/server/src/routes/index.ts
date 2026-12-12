@@ -32,6 +32,7 @@ router.get('/apps', requireAuth, (req, res) => {
     { id: 'videoclub', name: 'Videoclub', description: 'Films et séries du NAS', ...env.APPS.videoclub },
     { id: 'music', name: 'Music Station', description: 'Votre bibliothèque musicale', ...env.APPS.music },
     { id: 'cloud', name: 'Cloud', description: 'Vos fichiers personnels', ...env.APPS.cloud },
+    { id: 'family', name: 'Family', description: 'Agenda, listes, budget et repas', ...env.APPS.family },
   ];
   res.json({
     apps: catalog.map(({ port, url, ...a }) => {
