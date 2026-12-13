@@ -48,10 +48,27 @@ Pour changer `digomis`, modifiez `REMOTE_NAME` dans `digomis.conf` avant le prem
    - **un proche** : invitez-le d'abord dans la
      [console → Users](https://login.tailscale.com/admin/users), puis il se connecte avec son
      propre compte.
-3. Ouvrez l'adresse du portail, connectez-vous à Digomis, et ajoutez la page à l'écran d'accueil.
+3. Ouvrez l'adresse du portail et connectez-vous à Digomis.
 
 Une personne invitée peut joindre le mini PC, pas seulement Digomis : n'invitez que des gens de
 confiance. Elle a toujours besoin d'un compte Digomis pour entrer dans les applis.
+
+### Une icône par appli sur l'écran d'accueil
+
+Ouvrez le portail ou une appli à son adresse `https://…ts.net`, puis :
+
+- **iPhone, iPad** : dans Safari, bouton *Partager* → **Sur l'écran d'accueil**. Si iOS propose
+  « Ouvrir comme app web », laissez l'option activée.
+- **Android** : dans Chrome, menu **⋮** → **Ajouter à l'écran d'accueil** → **Installer**.
+
+L'appli s'ouvre alors en plein écran, sans barre d'adresse. Recommencez dans chaque appli voulue
+(Videoclub, Music, Cloud, Family) : ouverte depuis l'icône du portail, une appli qui n'a pas la
+sienne peut garder une barre de navigateur.
+
+- Sur iPhone, chaque icône a sa propre session : connectez-vous une fois dans chacune.
+- Avec l'adresse de la maison (`http://192.168…`), Android ne crée qu'un raccourci vers le navigateur.
+- Si une icône ajoutée avant cette version s'ouvre encore dans le navigateur, supprimez-la et
+  ajoutez-la de nouveau.
 
 **Appli de bureau sur un portable :** au premier lancement, saisissez
 `digomis.<votre-réseau>.ts.net` comme adresse du mini PC. Elle marche aussi à la maison.
@@ -96,6 +113,7 @@ sudo bash scripts/remote-access.sh off      # couper l'accès à distance (la ma
 
 | Symptôme | Piste |
 |---|---|
+| « … est injoignable » à l'ouverture d'une icône | Même piste que ci-dessous : Tailscale est coupé, ou le mini PC est éteint |
 | L'adresse ne s'ouvre pas sur le téléphone | Tailscale est-il activé (interrupteur) et connecté au même réseau ? |
 | Erreur de certificat juste après `on` | Attendez quelques minutes, puis `status` |
 | « Pas de nom de machine » | Activez **MagicDNS** dans la [console → DNS](https://login.tailscale.com/admin/dns) |

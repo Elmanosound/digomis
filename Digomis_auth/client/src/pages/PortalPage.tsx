@@ -3,6 +3,7 @@ import { Cloud, Film, Music, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { InstallHint } from '../components/InstallHint';
 import { TopBar } from '../components/TopBar';
 
 interface AppInfo {
@@ -61,6 +62,7 @@ export function PortalPage() {
             );
           })}
         </div>
+        <InstallHint />
       </main>
     </div>
   );

@@ -10,6 +10,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    // Barre d'état du téléphone de la couleur de l'en-tête.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1f2937' : '#ffffff');
   }, [theme]);
 
   useEffect(() => {
