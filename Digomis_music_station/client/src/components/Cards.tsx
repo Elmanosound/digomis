@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
+import clsx from 'clsx';
 import type { AlbumSummary, ArtistSummary } from '@digomis-music/shared';
 import { Cover } from './Cover';
 
@@ -41,6 +42,18 @@ export function ArtistCard({ artist }: { artist: ArtistSummary }) {
       <p className="mt-3 truncate text-sm font-semibold">{artist.name}</p>
       <p className="text-xs text-zinc-500">{artist.albumCount} album{artist.albumCount > 1 ? 's' : ''}</p>
     </Link>
+  );
+}
+
+/** Album à cocher, pour en retirer plusieurs d'un coup. */
+export function AlbumCheck({ album, checked, onToggle }: { album: AlbumSummary; checked: boolean; onToggle: () => void }) {
+  return (
+    <label className="relative block cursor-pointer">
+      <Cover albumId={album.id} hasCover={album.hasCover} className={clsx('aspect-square rounded-xl transition', checked ? 'ring-4 ring-brand-500' : 'ring-1 ring-white/5')} />
+      <input type="checkbox" className="absolute left-2 top-2 h-6 w-6 accent-brand-500" checked={checked} onChange={onToggle} />
+      <span className="mt-2.5 block truncate text-sm font-semibold">{album.title}</span>
+      <span className="block truncate text-xs text-zinc-400">{album.artistName}</span>
+    </label>
   );
 }
 

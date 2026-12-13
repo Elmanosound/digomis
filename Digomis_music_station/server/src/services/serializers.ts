@@ -24,6 +24,7 @@ export function toTrack(t: TrackRow): TrackDto {
     discNumber: t.discNumber,
     duration: t.duration,
     format: t.format,
+    fileSize: Number(t.fileSize),
     hasCover: Boolean(t.album.coverFile),
     favorite: t.favorites.length > 0,
   };

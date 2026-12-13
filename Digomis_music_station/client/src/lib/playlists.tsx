@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { PlaylistSummary } from '@digomis-music/shared';
 import { api } from './api';
+import { useSession } from './auth';
 
 interface PlaylistsApi {
   playlists: PlaylistSummary[];
@@ -14,6 +15,7 @@ interface PlaylistsApi {
 const Ctx = createContext<PlaylistsApi | null>(null);
 
 export function PlaylistsProvider({ children }: { children: ReactNode }) {
+  const { offline } = useSession();
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
 
   const reload = useCallback(async () => {
@@ -22,8 +24,8 @@ export function PlaylistsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
+    if (!offline) reload().catch(() => {});
+  }, [reload, offline]);
 
   const create = useCallback(
     async (name: string, trackIds: string[] = []) => {

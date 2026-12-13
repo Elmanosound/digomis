@@ -73,6 +73,23 @@ sienne peut garder une barre de navigateur.
 **Appli de bureau sur un portable :** au premier lancement, saisissez
 `digomis.<votre-réseau>.ts.net` comme adresse du mini PC. Elle marche aussi à la maison.
 
+## Écouter sa musique sans réseau
+
+Music peut garder des albums, des playlists ou vos favoris sur le téléphone (avion, métro, forfait
+limité…) :
+
+1. Ouvrez Music par son icône, avec Tailscale activé (l'adresse doit commencer par `https://`).
+2. Dans un album, une playlist ou vos favoris, touchez la flèche vers le bas. Laissez Music ouvert
+   à l'écran jusqu'à la coche verte : un téléphone en veille met le téléchargement en pause, il
+   reprend quand vous rouvrez Music. Préférez le wifi : les fichiers sont copiés tels quels,
+   environ 10 Mo par titre en MP3 et 30 Mo en FLAC.
+3. Sans réseau, Music s'ouvre directement sur « Téléchargés ». Les écoutes s'ajoutent à
+   l'historique au retour de la connexion.
+
+« Téléchargés » (menu **Plus**) montre la place utilisée et permet de faire le ménage. Sur iPhone,
+passez bien par l'icône de l'écran d'accueil : Safari efface les données des simples sites après
+quelques jours sans visite.
+
 ## Bon à savoir
 
 - L'adresse `https://…ts.net` marche à la maison comme dehors, tant que Tailscale est actif sur

@@ -17,8 +17,9 @@ import {
 } from '../utils/text.js';
 import { isGone, walk, type FoundFile } from '../utils/walk.js';
 import { removeCover, saveCover } from './covers.js';
+import { albumAfterRenames, catalogLock, loadRenames, type Renames, type TrackEdits } from './corrections.js';
 import { ScanQueue, ScanStopped } from './scan-queue.js';
-import type { Library } from '../generated/prisma/client.js';
+import { Prisma, type Library } from '../generated/prisma/client.js';
 
 export const AUDIO_EXTENSIONS = new Set(['.mp3', '.flac', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wav', '.wma', '.aiff', '.alac']);
 
@@ -74,8 +75,15 @@ async function findFiles(lib: Library, accept: (name: string) => boolean) {
 // Caches pour éviter des milliers de requêtes identiques pendant un scan.
 const artistCache = new Map<string, string>();
 const albumCache = new Map<string, { id: string; hasCover: boolean }>();
+let renames: Renames | null = null;
+/** À appeler (sous catalogLock) après toute correction : un scan en cours repart de la base. */
+export function forgetCatalogCache() {
+  artistCache.clear();
+  albumCache.clear();
+  renames = null;
+}
 
-async function artistId(name: string): Promise<string> {
+export async function artistId(name: string): Promise<string> {
   const cached = artistCache.get(name);
   if (cached) return cached;
   const a = await prisma.artist.upsert({ where: { name }, update: {}, create: { name, sortName: sortKey(name) } });
@@ -112,14 +120,26 @@ export function describeTrack(filePath: string, meta: IAudioMetadata | null) {
   };
 }
 
-async function indexFile(lib: Library, file: FoundFile, existingId: string | null) {
+async function indexFile(lib: Library, file: FoundFile, existingId: string | null, restored: TrackEdits | null = null) {
   let meta: IAudioMetadata | null = null;
   try {
     meta = await parseFile(file.path, { duration: false, skipCovers: false });
   } catch (err) {
     addError(`Tags illisibles : ${path.relative(lib.path, file.path)} (${(err as Error).message})`);
   }
-  const t = describeTrack(file.path, meta);
+  await catalogLock(() => saveTrack(lib, file, existingId, describeTrack(file.path, meta), restored));
+}
+
+async function saveTrack(lib: Library, file: FoundFile, existingId: string | null, tags: ReturnType<typeof describeTrack>, restored: TrackEdits | null) {
+  const existing = existingId ? await prisma.track.findUnique({ where: { id: existingId }, select: { edits: true } }) : null;
+  if (existingId && !existing) return; // retiré du catalogue pendant la lecture du fichier
+  // Remis au catalogue entre-temps par une autre demande.
+  if (!existingId && (await prisma.track.findUnique({ where: { filePath: file.path }, select: { id: true } }))) return;
+  const edits = (existing?.edits as TrackEdits | null | undefined) ?? restored;
+  renames ??= await loadRenames();
+  const t = { ...tags, ...edits };
+  t.artist = renames.artists.get(t.artist) ?? t.artist;
+  [t.albumArtist, t.album] = albumAfterRenames(renames, t.albumArtist, t.album);
 
   const albumArtistId = await artistId(t.albumArtist);
   const trackArtistId = t.artist === t.albumArtist ? albumArtistId : await artistId(t.artist);
@@ -160,19 +180,54 @@ async function indexFile(lib: Library, file: FoundFile, existingId: string | nul
   };
   if (existingId) {
     await prisma.track.update({ where: { id: existingId }, data });
-    status.updated++;
   } else {
-    await prisma.track.create({ data: { ...data, filePath: file.path } });
-    status.added++;
+    await prisma.track.create({ data: { ...data, filePath: file.path, edits: edits ? { ...edits } : Prisma.DbNull } });
   }
 }
 
-/** Supprime albums puis artistes devenus vides (et leurs pochettes). */
-async function cleanupOrphans() {
+/** Supprime albums puis artistes devenus vides (et leurs pochettes). À appeler sous catalogLock. */
+export async function cleanupOrphans() {
   const emptyAlbums = await prisma.album.findMany({ where: { tracks: { none: {} } }, select: { id: true, coverFile: true } });
   for (const a of emptyAlbums) await removeCover(a.coverFile);
   await prisma.album.deleteMany({ where: { id: { in: emptyAlbums.map((a) => a.id) } } });
   await prisma.artist.deleteMany({ where: { albums: { none: {} }, tracks: { none: {} } } });
+  forgetCatalogCache();
+}
+
+/** Remet au catalogue des fichiers retirés. Renvoie le nombre de fichiers introuvables (gardés dans la liste). */
+export async function restoreFiles(ids: string[]): Promise<number> {
+  const files = await prisma.ignoredFile.findMany({ where: { id: { in: ids } }, include: { library: true }, orderBy: { filePath: 'asc' } });
+  let missing = 0;
+  for (const f of files) {
+    const st = await fs.stat(f.filePath).catch(() => null);
+    if (!st) {
+      missing++;
+      continue;
+    }
+    await indexFile(f.library, { path: f.filePath, size: BigInt(st.size), mtime: st.mtime }, null, f.edits as TrackEdits | null);
+    await prisma.ignoredFile.deleteMany({ where: { id: f.id } });
+  }
+  return missing;
+}
+
+/** Cherche une pochette pour l'album d'un morceau qui vient d'y être déplacé. */
+export async function addMissingCover(trackId: string) {
+  const track = await prisma.track.findUnique({ where: { id: trackId }, select: { filePath: true, album: true } });
+  if (!track || track.album.coverFile) return;
+  const meta = await parseFile(track.filePath, { duration: false }).catch(() => null);
+  const cover = await saveCover(track.album.id, meta?.common.picture?.[0], path.dirname(track.filePath)).catch(() => null);
+  if (cover) await prisma.album.updateMany({ where: { id: track.album.id, coverFile: null }, data: { coverFile: cover } });
+}
+
+/** Oublie les corrections d'un titre : relit les tags de son fichier. */
+export async function resetTrack(id: string): Promise<boolean> {
+  const track = await prisma.track.findUnique({ where: { id }, include: { library: true } });
+  const st = track && (await fs.stat(track.filePath).catch(() => null));
+  if (!track || !st) return false;
+  await prisma.track.update({ where: { id }, data: { edits: Prisma.DbNull } });
+  await indexFile(track.library, { path: track.filePath, size: BigInt(st.size), mtime: st.mtime }, id);
+  await catalogLock(cleanupOrphans);
+  return true;
 }
 
 async function scanOne(lib: Library) {
@@ -190,17 +245,31 @@ async function scanOne(lib: Library) {
     where: { libraryId: lib.id },
     select: { id: true, filePath: true, fileSize: true, fileMtime: true },
   });
+  const ignored = await prisma.ignoredFile.findMany({ where: { libraryId: lib.id }, select: { id: true, filePath: true } });
+  if (files.length === 0 && existing.length + ignored.length > 0) {
+    // Point de montage vide plutôt que bibliothèque vidée : tout oublier ferait
+    // perdre les playlists, les favoris et les corrections.
+    addError(`Aucun morceau trouvé dans ${lib.path} : rien n'a été retiré (disque débranché ?)`);
+    return;
+  }
   const known = new Map(existing.map((t) => [t.filePath, t]));
+  const skipped = new Set(ignored.map((f) => f.filePath));
 
   let failuresInARow = 0;
   for (const file of files) {
     queue.check(lib.id);
+    if (skipped.has(file.path)) {
+      status.processed++;
+      continue;
+    }
     const current = known.get(file.path);
     const unchanged = current && current.fileSize === file.size && current.fileMtime.getTime() === file.mtime.getTime();
     if (!unchanged) {
       // Un morceau qui pose problème ne doit pas arrêter tout le scan…
       try {
         await indexFile(lib, file, current?.id ?? null);
+        if (current) status.updated++;
+        else status.added++;
         failuresInARow = 0;
       } catch (err) {
         queue.check(lib.id);
@@ -218,7 +287,8 @@ async function scanOne(lib: Library) {
     await prisma.track.deleteMany({ where: { id: { in: gone } } });
     status.removed += gone.length;
   }
-  await cleanupOrphans();
+  await prisma.ignoredFile.deleteMany({ where: { id: { in: ignored.filter((f) => isGone(f.filePath, onDisk, unreadable)).map((f) => f.id) } } });
+  await catalogLock(cleanupOrphans);
   await prisma.library.update({ where: { id: lib.id }, data: { lastScanAt: new Date() } });
 }
 
@@ -229,8 +299,7 @@ interface ScanJob {
 }
 
 async function runJob(job: ScanJob) {
-  artistCache.clear();
-  albumCache.clear();
+  forgetCatalogCache();
   try {
     if (!job.cleanupOnly) {
       const libs = await prisma.library.findMany({ where: job.libraryId ? { id: job.libraryId } : {} });
@@ -244,7 +313,7 @@ async function runJob(job: ScanJob) {
         }
       }
     }
-    if (!job.libraryId) await cleanupOrphans();
+    if (!job.libraryId) await catalogLock(cleanupOrphans);
   } catch (err) {
     logger.error({ err }, 'Scan interrompu');
     addError(`Scan interrompu : ${(err as Error).message}`);

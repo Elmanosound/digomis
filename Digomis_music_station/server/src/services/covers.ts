@@ -53,6 +53,20 @@ export async function saveCover(albumId: string, picture: IPicture | undefined, 
   return null;
 }
 
+/** Image envoyée à la main ; null si ce n'est ni un JPEG, ni un PNG, ni un WebP. */
+export async function saveUploadedCover(albumId: string, data: Buffer): Promise<string | null> {
+  const ext = data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? '.jpg'
+    : data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? '.png'
+      : data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? '.webp'
+        : null;
+  if (!ext) return null;
+  await fs.mkdir(coversDir(), { recursive: true });
+  // Nouveau nom à chaque envoi : l'ancienne image reste lisible jusqu'à la mise à jour de la base.
+  const file = `${albumId}-${Date.now().toString(36)}${ext}`;
+  await fs.writeFile(path.join(coversDir(), file), data);
+  return file;
+}
+
 export async function removeCover(file: string | null) {
   if (file) await fs.rm(path.join(coversDir(), file), { force: true });
 }

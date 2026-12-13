@@ -3,8 +3,11 @@
 // multimédia du système (touches du clavier, notifications Zorin/GNOME).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Track } from '@digomis-music/shared';
-import { api, coverUrl } from './api';
+import { coverUrl, getStreamToken } from './api';
+import { useSession } from './auth';
 import { shuffled } from './format';
+import { recordPlay } from './history';
+import { isDownloaded, localAudio } from './offline';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
@@ -40,6 +43,8 @@ interface PlayerApi extends PlayerState {
   cycleRepeat: () => void;
   /** Met à jour un morceau partout dans la file (ex. favori). */
   patchTrack: (id: string, patch: Partial<Track>) => void;
+  /** Retire de la file des titres qui ne sont plus au catalogue. */
+  dropTracks: (gone: (t: Track) => boolean) => void;
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null);
@@ -53,18 +58,14 @@ function loadSaved(): Partial<PlayerState> {
   }
 }
 
-// Jeton d'écoute partagé (12 h), renouvelé avant expiration.
-let streamToken: { value: string; expires: number } | null = null;
-async function getStreamToken(force = false): Promise<string> {
-  if (!force && streamToken && streamToken.expires - Date.now() > 10 * 60_000) return streamToken.value;
-  const r = await api<{ token: string; expiresIn: number }>('POST', '/stream-token');
-  streamToken = { value: r.token, expires: Date.now() + r.expiresIn * 1000 };
-  return r.token;
-}
-
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const saved = useMemo(loadSaved, []);
+  const { user, offline } = useSession();
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Fichier lu depuis l'appareil (blob:), à libérer au changement de titre.
+  const localUrl = useRef<string | null>(null);
   const [state, setState] = useState<PlayerState>({
     queue: saved.queue ?? [],
     index: saved.index ?? 0,
@@ -109,18 +110,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     loadedId.current = current.id;
     scrobbled.current = false;
     let cancelled = false;
-    getStreamToken()
-      .then((token) => {
-        if (cancelled) return;
-        audio.src = `/api/v1/stream/${current.id}?t=${encodeURIComponent(token)}`;
+    (async () => {
+      const local = await localAudio(current.id);
+      if (!local && offlineRef.current) throw new Error(`« ${current.title} » n’est pas téléchargé sur cet appareil`);
+      return { local, src: local ?? `/api/v1/stream/${current.id}?t=${encodeURIComponent(await getStreamToken())}` };
+    })()
+      .then(({ local, src }) => {
+        if (cancelled) {
+          if (local) URL.revokeObjectURL(local);
+          return;
+        }
+        if (localUrl.current) URL.revokeObjectURL(localUrl.current);
+        localUrl.current = local;
+        audio.src = src;
         setState((s) => ({ ...s, position: 0, duration: current.duration, error: null }));
         if (autoplay.current) audio.play().catch(() => {});
       })
-      .catch((e) => setState((s) => ({ ...s, error: e.message })));
+      .catch((e) => {
+        if (cancelled) return;
+        // Le titre précédent ne doit pas continuer sous le nom du nouveau.
+        audio.pause();
+        loadedId.current = null;
+        setState((s) => ({ ...s, error: e.message }));
+      });
     return () => {
       cancelled = true;
     };
-  }, [current, reload]);
+  }, [current?.id, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = state.volume;
@@ -145,8 +161,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const next = useCallback(() => {
     const { index, queue, repeat } = stateRef.current;
-    if (index + 1 < queue.length) go(index + 1);
-    else if (repeat === 'all' && queue.length) go(0);
+    // Hors connexion, on saute les titres qui ne sont pas sur l'appareil.
+    const playable = (t: Track) => !offlineRef.current || isDownloaded(t.id);
+    const after = queue.findIndex((t, i) => i > index && playable(t));
+    const first = queue.findIndex(playable);
+    if (after >= 0) go(after);
+    else if (repeat === 'all' && first >= 0) go(first);
     else {
       audioRef.current?.pause();
       audioRef.current && (audioRef.current.currentTime = 0);
@@ -171,6 +191,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!audio || !stateRef.current.queue.length) return;
     if (audio.paused) {
       autoplay.current = true;
+      // Chargement raté (pas de réseau…) : on recommence.
+      if (!loadedId.current) {
+        setReload((n) => n + 1);
+        return;
+      }
       audio.play().catch(() => {});
     } else audio.pause();
   }, []);
@@ -228,6 +253,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const dropTracks = useCallback<PlayerApi['dropTracks']>((gone) => {
+    const { queue, index } = stateRef.current;
+    if (!queue.some(gone)) return;
+    const lost = queue[index] && gone(queue[index]);
+    originalQueue.current = originalQueue.current?.filter((t) => !gone(t)) ?? null;
+    if (lost) {
+      audioRef.current?.pause();
+      loadedId.current = null;
+      autoplay.current = false;
+    }
+    const before = queue.slice(0, index).filter((t) => !gone(t)).length;
+    const rest = queue.filter((t) => !gone(t));
+    setState((s) => ({ ...s, queue: rest, index: Math.max(0, Math.min(before, rest.length - 1)) }));
+  }, []);
+
   const clearQueue = useCallback(() => {
     audioRef.current?.pause();
     originalQueue.current = null;
@@ -255,6 +295,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const patchTrack = useCallback((id: string, patch: Partial<Track>) => {
     setState((s) => ({ ...s, queue: s.queue.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
+    originalQueue.current = originalQueue.current?.map((t) => (t.id === id ? { ...t, ...patch } : t)) ?? null;
   }, []);
 
   // ── Contrôles multimédia du système (Media Session API) ──
@@ -317,6 +358,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     toggleShuffle,
     cycleRepeat,
     patchTrack,
+    dropTracks,
   };
 
   return (
@@ -338,7 +380,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           const cur = stateRef.current.queue[stateRef.current.index];
           if (cur && !scrobbled.current && (a.currentTime >= 30 || (a.duration > 0 && a.currentTime >= a.duration / 2))) {
             scrobbled.current = true;
-            api('POST', '/me/history', { trackId: cur.id }).catch(() => {});
+            recordPlay(user.id, cur.id, offlineRef.current);
           }
         }}
         onEnded={() => {
@@ -352,7 +394,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           const audio = audioRef.current;
           if (!audio?.src || !current) return;
           // Jeton expiré ? On en redemande un et on réessaie une fois.
-          if (!audio.dataset.retried) {
+          if (!audio.dataset.retried && !offlineRef.current) {
             audio.dataset.retried = '1';
             try {
               const token = await getStreamToken(true);

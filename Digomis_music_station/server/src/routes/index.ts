@@ -7,6 +7,7 @@ import catalogRoutes from './catalog.routes.js';
 import meRoutes from './me.routes.js';
 import playbackRoutes from './playback.routes.js';
 import adminRoutes from './admin.routes.js';
+import editRoutes from './edit.routes.js';
 
 const router = Router();
 
@@ -25,7 +26,7 @@ router.get('/config', (req, res) => {
 // Flux audio (jeton d'écoute) et pochettes publiques.
 router.use(playbackRoutes);
 
-router.use('/admin', requireAuth, requireAdmin, adminRoutes);
+router.use('/admin', requireAuth, requireAdmin, adminRoutes, editRoutes);
 router.use('/me', requireAuth, meRoutes);
 router.use(requireAuth, catalogRoutes);
 

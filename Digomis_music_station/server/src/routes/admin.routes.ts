@@ -21,7 +21,7 @@ async function assertDirectory(p: string) {
 }
 
 router.get('/libraries', async (_req, res) => {
-  const libs = await prisma.library.findMany({ orderBy: { createdAt: 'asc' }, include: { _count: { select: { tracks: true } } } });
+  const libs = await prisma.library.findMany({ orderBy: { createdAt: 'asc' }, include: { _count: { select: { tracks: true, ignored: true } } } });
   const body: Library[] = libs.map((l) => ({
     id: l.id,
     name: l.name,
@@ -29,6 +29,7 @@ router.get('/libraries', async (_req, res) => {
     createdAt: l.createdAt.toISOString(),
     lastScanAt: l.lastScanAt?.toISOString() ?? null,
     trackCount: l._count.tracks,
+    ignoredCount: l._count.ignored,
   }));
   res.json({ libraries: body });
 });

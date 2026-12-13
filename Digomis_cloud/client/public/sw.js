@@ -7,7 +7,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('digomis-offline-') && k !== CACHE).map((k) => caches.delete(k)))));
 });
 
 // Seules les ouvertures de page sont concernées : ni l'API, ni les téléchargements, ni les flux.

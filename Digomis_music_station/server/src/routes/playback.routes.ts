@@ -53,7 +53,11 @@ router.get('/stream/:trackId', async (req, res) => {
 router.get('/covers/:albumId', async (req, res) => {
   const album = await prisma.album.findUnique({ where: { id: req.params.albumId }, select: { coverFile: true } });
   if (!album?.coverFile) throw notFound('Pas de pochette');
-  res.sendFile(path.join(coversDir(), album.coverFile), { maxAge: '7d' });
+  // Affichée tout de suite depuis le cache, puis vérifiée : une pochette changée apparaît vite partout.
+  res.sendFile(path.join(coversDir(), album.coverFile), {
+    cacheControl: false,
+    headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=604800' },
+  });
 });
 
 export default router;

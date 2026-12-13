@@ -4,6 +4,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Heart, History, ListMusic, Pencil, Search, SearchX, Trash2 } from 'lucide-react';
 import type { PlaylistDetail, SearchResult, Track } from '@digomis-music/shared';
 import { api } from '../lib/api';
+import { useSession } from '../lib/auth';
+import { applyUpdate } from '../lib/tracks';
 import { useApi, useDebounced } from '../lib/hooks';
 import { usePlaylists } from '../lib/playlists';
 import { formatDuration, plural } from '../lib/format';
@@ -42,7 +44,7 @@ export function SearchPage() {
             <section>
               <h2 className="mb-3 text-xl font-bold">Titres</h2>
               <TrackList tracks={data.tracks.slice(0, 10)}
-                onFavoriteChange={(id, favorite) => setData({ ...data, tracks: data.tracks.map((t) => (t.id === id ? { ...t, favorite } : t)) })} />
+                onUpdate={(update) => setData({ ...data, tracks: applyUpdate(data.tracks, update) })} />
             </section>
           )}
           {data.artists.length > 0 && (
@@ -57,7 +59,11 @@ export function SearchPage() {
   );
 }
 
+/** Jusqu'à 4 pochettes différentes, pour la vignette d'un téléchargement. */
+const coversOf = (tracks: Track[]) => [...new Set(tracks.filter((t) => t.hasCover).map((t) => t.albumId))].slice(0, 4);
+
 export function FavoritesPage() {
+  const { user } = useSession();
   const { data, error, loading, reload, setData } = useApi<{ tracks: Track[] }>('/me/favorites');
   if (loading && !data) return <Page><Spinner /></Page>;
   if (error || !data) return <Page><ErrorState message={error ?? 'Erreur'} onRetry={reload} /></Page>;
@@ -69,16 +75,17 @@ export function FavoritesPage() {
         title="Titres favoris"
         meta={plural(data.tracks.length, 'titre')}
         tracks={data.tracks}
+        download={{ key: `favorites:${user.id}`, title: 'Titres favoris', subtitle: user.firstName, coverAlbumIds: coversOf(data.tracks) }}
       />
       {data.tracks.length === 0
         ? <EmptyState icon={Heart} title="Aucun favori">Touchez le cœur d’un titre pour le retrouver ici.</EmptyState>
-        : <TrackList tracks={data.tracks} onFavoriteChange={(id, fav) => !fav && setData({ tracks: data.tracks.filter((t) => t.id !== id) })} />}
+        : <TrackList tracks={data.tracks} onUpdate={(update) => setData({ tracks: applyUpdate(data.tracks, update).filter((t) => t.favorite) })} />}
     </Page>
   );
 }
 
 export function HistoryPage() {
-  const { data, error, loading, reload } = useApi<{ items: { playedAt: string; track: Track }[] }>('/me/history');
+  const { data, error, loading, reload, setData } = useApi<{ items: { playedAt: string; track: Track }[] }>('/me/history');
   if (loading && !data) return <Page><Spinner /></Page>;
   if (error || !data) return <Page><ErrorState message={error ?? 'Erreur'} onRetry={reload} /></Page>;
   const tracks = data.items.map((i) => i.track);
@@ -87,7 +94,7 @@ export function HistoryPage() {
       <h1 className="mb-4 text-2xl font-bold sm:mb-6 sm:text-3xl">Récemment écoutés</h1>
       {tracks.length === 0
         ? <EmptyState icon={History} title="Rien écouté pour l’instant">Les titres écoutés plus de 30 secondes apparaîtront ici.</EmptyState>
-        : <TrackList tracks={tracks} />}
+        : <TrackList tracks={tracks} onUpdate={(update) => setData({ items: data.items.flatMap((i) => applyUpdate([i.track], update).map((track) => ({ ...i, track }))) })} />}
     </Page>
   );
 }
@@ -147,6 +154,7 @@ export function PlaylistPage() {
           </span>
         </>}
         tracks={tracks}
+        download={{ key: `playlist:${p.id}`, title: p.name, subtitle: 'Playlist', coverAlbumIds: p.coverAlbumIds }}
       />
       {renaming && (
         <form onSubmit={rename} className="mb-6 flex max-w-md gap-2">
@@ -161,7 +169,7 @@ export function PlaylistPage() {
         <div className="flex gap-2">
           <div className="min-w-0 flex-1">
             <TrackList tracks={tracks} onRemove={remove} onMove={move}
-              onFavoriteChange={(tid, favorite) => setData({ ...p, entries: p.entries.map((e) => (e.track.id === tid ? { ...e, track: { ...e.track, favorite } } : e)) })} />
+              onUpdate={(update) => setData({ ...p, entries: p.entries.flatMap((e) => applyUpdate([e.track], update).map((track) => ({ ...e, track }))) })} />
           </div>
           {/* Réorganisation simple : monter / descendre (dans le menu du titre sur écran tactile) */}
           <ul className="mt-9 w-8 shrink-0 max-md:hidden touch:hidden">

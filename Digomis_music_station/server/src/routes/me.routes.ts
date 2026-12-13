@@ -34,14 +34,17 @@ router.put('/favorites/:trackId', async (req, res) => {
 });
 
 // ── Historique ───────────────────────────────────────────────
-// Appelé par le lecteur quand un morceau a été écouté (30 s ou la moitié).
+// Appelé par le lecteur quand un morceau a été écouté (30 s ou la moitié) ;
+// `playedAt` pour une écoute hors connexion, envoyée au retour du réseau.
 router.post('/history', async (req, res) => {
-  const { trackId } = z.object({ trackId: uuid }).parse(req.body);
+  const { trackId, playedAt } = z.object({ trackId: uuid, playedAt: z.iso.datetime().optional() }).parse(req.body);
   const userId = req.user!.id;
+  const now = new Date();
+  const at = playedAt && new Date(playedAt) < now ? new Date(playedAt) : now;
   // Évite les doublons si le lecteur renvoie deux fois le même événement.
-  const last = await prisma.playHistory.findFirst({ where: { userId }, orderBy: { playedAt: 'desc' } });
-  if (!(last && last.trackId === trackId && Date.now() - last.playedAt.getTime() < 30_000)) {
-    await prisma.playHistory.create({ data: { userId, trackId } }).catch(() => {
+  const last = await prisma.playHistory.findFirst({ where: { userId, playedAt: { lte: at } }, orderBy: { playedAt: 'desc' } });
+  if (!(last && last.trackId === trackId && at.getTime() - last.playedAt.getTime() < 30_000)) {
+    await prisma.playHistory.create({ data: { userId, trackId, playedAt: at } }).catch(() => {
       throw notFound('Morceau introuvable');
     });
   }

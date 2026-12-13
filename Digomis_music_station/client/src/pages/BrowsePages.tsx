@@ -1,13 +1,19 @@
 // Pages de navigation paginées : albums, artistes, tous les titres.
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Disc3, ListMusic, Mic2, Play, Search, Shuffle } from 'lucide-react';
+import { Disc3, EyeOff, ListChecks, ListMusic, Mic2, Play, Search, Shuffle } from 'lucide-react';
 import type { AlbumSummary, ArtistSummary, Paginated, Track } from '@digomis-music/shared';
 import { get } from '../lib/api';
 import { useApi, useDebounced } from '../lib/hooks';
+import { useSession } from '../lib/auth';
+import { plural } from '../lib/format';
 import { usePlayer } from '../lib/player';
-import { AlbumCard, ArtistCard, CardGrid } from '../components/Cards';
-import { TrackList } from '../components/TrackList';
+import { useToast } from '../lib/toast';
+import { applyUpdate } from '../lib/tracks';
+import { AlbumCard, AlbumCheck, ArtistCard, CardGrid } from '../components/Cards';
+import { RemoveDialog } from '../components/RemoveDialog';
+import { SelectionBar } from '../components/SelectionBar';
+import { TrackChecklist, TrackList } from '../components/TrackList';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { Page } from '../components/Layout';
@@ -31,7 +37,7 @@ function usePaged<T>(endpoint: string, pageSize: number, defaultSort: string) {
   }, [res.data]);
 
   const setSort = (s: string) => setParams(s === defaultSort ? {} : { sort: s }, { replace: true });
-  return { ...res, items, setItems, sort, setSort, search, setSearch, q, more: () => setPage((p) => p + 1) };
+  return { ...res, items, setItems, sort, setSort, search, setSearch, q, more: () => setPage((p) => p + 1), restart: () => (page === 1 ? void res.reload() : setPage(1)) };
 }
 
 function Toolbar({ title, total, search, setSearch, sort, setSort, sorts, actions }: {
@@ -67,18 +73,53 @@ function MoreButton({ shown, total, loading, onClick }: { shown: number; total?:
   );
 }
 
+/** Choix de plusieurs albums ou titres à retirer (admins). */
+function useRemoval(what: 'album' | 'titre', onRemoved: () => void) {
+  const { isAdmin } = useSession();
+  const notify = useToast();
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const toggle = (id: string) => setSelected((s) => {
+    const next = new Set(s);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  const stop = () => { setSelected(null); setRemoving(false); };
+  const ids = [...(selected ?? [])];
+  return {
+    selected,
+    toggle,
+    button: isAdmin && !selected && <button className="btn-secondary" onClick={() => setSelected(new Set())}><ListChecks size={16} /> Choisir</button>,
+    footer: selected && (
+      <>
+        <SelectionBar count={ids.length} onCancel={stop}>
+          <button className="btn-ghost text-red-400 hover:bg-red-500/10" disabled={!ids.length} onClick={() => setRemoving(true)}><EyeOff size={16} /> Retirer</button>
+        </SelectionBar>
+        {removing && (
+          <RemoveDialog title={`Retirer ${plural(ids.length, what)} de Music ?`} {...(what === 'album' ? { albumIds: ids } : { trackIds: ids })} onClose={() => setRemoving(false)}
+            onDone={() => { notify(`${plural(ids.length, what)} retiré${ids.length > 1 ? 's' : ''}`); stop(); onRemoved(); }} />
+        )}
+      </>
+    ),
+  };
+}
+
 export function AlbumsPage() {
   const p = usePaged<AlbumSummary>('/albums', 120, 'title');
+  const removal = useRemoval('album', p.restart);
   const playAlbum = usePlayAlbum();
   return (
     <Page>
       <Toolbar title="Albums" total={p.data?.total} search={p.search} setSearch={p.setSearch} sort={p.sort} setSort={p.setSort}
-        sorts={[['title', 'Titre'], ['artist', 'Artiste'], ['year', 'Année'], ['added', 'Ajout récent']]} />
+        sorts={[['title', 'Titre'], ['artist', 'Artiste'], ['year', 'Année'], ['added', 'Ajout récent']]} actions={removal.button} />
       {p.error ? <ErrorState message={p.error} onRetry={p.reload} />
         : p.loading && !p.items.length ? <Spinner />
           : !p.items.length ? <EmptyState icon={Disc3} title={p.q ? 'Aucun album trouvé' : 'Aucun album'} />
-            : <CardGrid>{p.items.map((a) => <AlbumCard key={a.id} album={a} onPlay={() => playAlbum(a)} />)}</CardGrid>}
+            : <CardGrid>{p.items.map((a) => (removal.selected
+              ? <AlbumCheck key={a.id} album={a} checked={removal.selected.has(a.id)} onToggle={() => removal.toggle(a.id)} />
+              : <AlbumCard key={a.id} album={a} onPlay={() => playAlbum(a)} />))}</CardGrid>}
       <MoreButton shown={p.items.length} total={p.data?.total} loading={p.loading} onClick={p.more} />
+      {removal.footer}
     </Page>
   );
 }
@@ -101,6 +142,7 @@ export function ArtistsPage() {
 export function TracksPage() {
   const p = usePaged<Track>('/tracks', 200, 'title');
   const player = usePlayer();
+  const removal = useRemoval('titre', p.restart);
   const [busy, setBusy] = useState(false);
 
   // Lecture aléatoire de toute la bibliothèque (ou du filtre en cours), 500 titres max.
@@ -123,12 +165,15 @@ export function TracksPage() {
         actions={<>
           <button className="btn-primary" disabled={!p.items.length} onClick={() => player.playTracks(p.items, 0, { shuffle: false })}><Play size={16} fill="currentColor" /> Lire</button>
           <button className="btn-secondary" disabled={!p.items.length || busy} onClick={shuffleAll}><Shuffle size={16} /> Aléatoire</button>
+          {removal.button}
         </>} />
       {p.error ? <ErrorState message={p.error} onRetry={p.reload} />
         : p.loading && !p.items.length ? <Spinner />
           : !p.items.length ? <EmptyState icon={ListMusic} title={p.q ? 'Aucun titre trouvé' : 'Aucun titre'} />
-            : <TrackList tracks={p.items} onFavoriteChange={(id, favorite) => p.setItems((l) => l.map((t) => (t.id === id ? { ...t, favorite } : t)))} />}
+            : removal.selected ? <TrackChecklist tracks={p.items} selected={removal.selected} onToggle={removal.toggle} />
+              : <TrackList tracks={p.items} onUpdate={(update) => p.setItems((l) => applyUpdate(l, update))} />}
       <MoreButton shown={p.items.length} total={p.data?.total} loading={p.loading} onClick={p.more} />
+      {removal.footer}
     </Page>
   );
 }

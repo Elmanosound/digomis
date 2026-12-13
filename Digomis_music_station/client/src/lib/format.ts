@@ -25,3 +25,10 @@ export function shuffled<T>(items: T[]): T[] {
   }
   return a;
 }
+
+/** 12 345 678 → "12 Mo" */
+export function formatBytes(value: number | string): string {
+  const n = Number(value);
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace('.', ',')} Go`;
+  return n >= 1e6 ? `${Math.round(n / 1e6)} Mo` : `${Math.max(1, Math.round(n / 1e3))} Ko`;
+}

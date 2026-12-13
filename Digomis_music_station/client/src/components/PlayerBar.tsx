@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { api } from '../lib/api';
 import { usePlayer } from '../lib/player';
 import { formatTime } from '../lib/format';
+import { useToast } from '../lib/toast';
 import { isTouch } from '../lib/touch';
 import { Cover } from './Cover';
 import { NowPlaying } from './NowPlaying';
@@ -15,6 +16,7 @@ import { Equalizer } from './TrackList';
 /** Lecteur permanent en bas de l'écran ; sur téléphone, on le touche pour l'ouvrir en grand. */
 export function PlayerBar() {
   const p = usePlayer();
+  const notify = useToast();
   const [queueOpen, setQueueOpen] = useState(false);
   const t = p.current;
   // Lecteur plein écran gardé dans l'historique : le geste « retour » le referme.
@@ -26,7 +28,11 @@ export function PlayerBar() {
 
   async function toggleFavorite() {
     if (!t) return;
-    await api('PUT', `/me/favorites/${t.id}`, { favorite: !t.favorite });
+    try {
+      await api('PUT', `/me/favorites/${t.id}`, { favorite: !t.favorite });
+    } catch (err) {
+      return notify((err as Error).message);
+    }
     p.patchTrack(t.id, { favorite: !t.favorite });
   }
 

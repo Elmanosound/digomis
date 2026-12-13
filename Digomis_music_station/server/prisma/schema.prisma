@@ -20,6 +20,7 @@ model Library {
   createdAt  DateTime  @default(now())
   lastScanAt DateTime?
   tracks     Track[]
+  ignored    IgnoredFile[]
 }
 
 model Artist {
@@ -71,6 +72,8 @@ model Track {
   // Date de modification du fichier : un fichier inchangé n'est pas relu.
   fileMtime   DateTime
   addedAt     DateTime        @default(now())
+  // Corrections faites dans l'appli (type TrackEdits) : elles passent avant les tags à chaque relecture.
+  edits       Json?
   favorites   Favorite[]
   plays       PlayHistory[]
   playlists   PlaylistTrack[]
@@ -120,4 +123,35 @@ model PlayHistory {
   playedAt DateTime @default(now())
 
   @@index([userId, playedAt])
+}
+
+// Fichier retiré du catalogue à la main : toujours sur le disque, ignoré par les scans.
+model IgnoredFile {
+  id        String   @id @default(uuid())
+  libraryId String
+  library   Library  @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  filePath  String   @unique
+  fileSize  BigInt
+  // Corrections du titre, reprises s'il est remis au catalogue.
+  edits     Json?
+  ignoredAt DateTime @default(now())
+
+  @@index([libraryId])
+}
+
+// Artistes et albums renommés dans l'appli. Les fichiers gardent leurs tags : les
+// scans traduisent donc les anciens noms, y compris pour les fichiers ajoutés ensuite.
+// Par nom et non par id : survit à un artiste ou un album devenu vide.
+model ArtistRename {
+  from String @id
+  to   String
+}
+
+model AlbumRename {
+  fromArtist String
+  fromTitle  String
+  toArtist   String
+  toTitle    String
+
+  @@id([fromArtist, fromTitle])
 }

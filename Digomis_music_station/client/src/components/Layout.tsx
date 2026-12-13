@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Disc3, FolderCog, Heart, History, Home, LayoutGrid, ListMusic, LogOut, Menu, Mic2, Music, Plus, Search } from 'lucide-react';
+import { Disc3, Download, FolderCog, Heart, History, Home, LayoutGrid, ListMusic, LogOut, Menu, Mic2, Music, Plus, Search } from 'lucide-react';
 import clsx from 'clsx';
 import { useSession } from '../lib/auth';
 import { logout } from '../lib/api';
@@ -67,6 +67,7 @@ export function Layout() {
           <NavLink to="/tracks" className={link}><ListMusic size={18} /> Tous les titres</NavLink>
           <NavLink to="/favorites" className={link}><Heart size={18} /> Favoris</NavLink>
           <NavLink to="/history" className={link}><History size={18} /> Récemment écoutés</NavLink>
+          <NavLink to="/downloads" className={link}><Download size={18} /> Téléchargés</NavLink>
         </nav>
 
         <div className="mt-3 flex items-center justify-between px-3">
@@ -119,6 +120,7 @@ export function Layout() {
         <Sheet onClose={() => setMoreOpen(false)}>
           {/* Tout choix referme le panneau. */}
           <div onClick={() => setMoreOpen(false)}>
+            <Link to="/downloads" className={sheetRow}><Download size={20} /> Téléchargés</Link>
             <Link to="/artists" className={sheetRow}><Mic2 size={20} /> Artistes</Link>
             <Link to="/tracks" className={sheetRow}><ListMusic size={20} /> Tous les titres</Link>
             <Link to="/history" className={sheetRow}><History size={20} /> Récemment écoutés</Link>

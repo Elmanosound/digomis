@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Disc3, Heart, ListEnd, ListPlus, ListStart, Mic2, MoreHorizontal, Pause, Play, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleArrowDown, Disc3, Download, EyeOff, Heart, ListEnd, ListPlus, ListStart, Mic2, MoreHorizontal, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { Track } from '@digomis-music/shared';
 import { api } from '../lib/api';
+import { useSession } from '../lib/auth';
+import { NEEDS_HTTPS, SINGLES, offlineSupported, setSingle, useOffline } from '../lib/offline';
 import { usePlayer } from '../lib/player';
+import type { TrackUpdate } from '../lib/tracks';
 import { useToast } from '../lib/toast';
 import { formatTime } from '../lib/format';
 import { isTouch } from '../lib/touch';
 import { Cover } from './Cover';
 import { Sheet, sheetRow } from './Sheet';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
+import { EditTrackDialog } from './EditDialogs';
+import { RemoveDialog } from './RemoveDialog';
 
 interface Props {
   tracks: Track[];
@@ -20,25 +25,41 @@ interface Props {
   onRemove?: (index: number) => void;
   /** Déplacement d'une ligne depuis le menu (playlists, sur écran tactile). */
   onMove?: (index: number, dir: -1 | 1) => void;
-  /** Mise à jour locale après un changement de favori. */
-  onFavoriteChange?: (trackId: string, favorite: boolean) => void;
+  /** Favori, correction ou retrait : changement à appliquer à la liste affichée. */
+  onUpdate?: (update: TrackUpdate) => void;
 }
 
-export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onFavoriteChange }: Props) {
+export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onUpdate }: Props) {
   const player = usePlayer();
   const notify = useToast();
   const navigate = useNavigate();
   const [menu, setMenu] = useState<number | null>(null);
+  const { isAdmin, offline } = useSession();
+  const downloads = useOffline();
+  const singles = downloads.collections.find((c) => c.key === SINGLES)?.trackIds ?? [];
   const [addTo, setAddTo] = useState<Track[] | null>(null);
+  const [editing, setEditing] = useState<Track | null>(null);
+  const [removing, setRemoving] = useState<Track | null>(null);
   // Téléphone : le n° de ligne laisse sa place au titre (sauf dans un album).
   const cols = variant === 'album' ? 'grid-cols-[2rem_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]';
   const multiDisc = variant === 'album' && new Set(tracks.map((t) => t.discNumber ?? 1)).size > 1;
 
   async function toggleFavorite(t: Track) {
     const favorite = !t.favorite;
-    await api('PUT', `/me/favorites/${t.id}`, { favorite });
+    try {
+      await api('PUT', `/me/favorites/${t.id}`, { favorite });
+    } catch (err) {
+      return notify((err as Error).message);
+    }
     player.patchTrack(t.id, { favorite });
-    onFavoriteChange?.(t.id, favorite);
+    onUpdate?.((x) => (x.id === t.id ? { ...x, favorite } : x));
+  }
+
+  function toggleDownload(t: Track) {
+    if (!offlineSupported) return notify(NEEDS_HTTPS);
+    const keep = !singles.includes(t.id);
+    void setSingle(t, keep);
+    notify(keep ? 'Téléchargement : gardez Music ouvert jusqu’à la fin' : 'Supprimé de cet appareil');
   }
 
   let lastDisc: number | null = null;
@@ -89,7 +110,9 @@ export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onFavor
                 <div className="flex min-w-0 items-center gap-3">
                   {variant === 'mixed' && <Cover albumId={t.albumId} hasCover={t.hasCover} className="h-10 w-10 shrink-0 rounded" />}
                   <div className="min-w-0">
-                    <p className={clsx('truncate font-medium', isCurrent ? 'text-brand-400' : 'text-zinc-100')}>{t.title}</p>
+                    <p className={clsx('truncate font-medium', isCurrent ? 'text-brand-400' : 'text-zinc-100')}>{t.title}
+                      {!offline && t.id in downloads.ready && <CircleArrowDown size={13} className="ml-1.5 inline align-[-2px] text-brand-500" aria-label="Téléchargé" />}
+                    </p>
                     <Link to={`/artists/${t.artistId}`} className="hidden truncate text-xs text-zinc-400 hover:underline md:block">{t.artistName}</Link>
                     <p className="truncate text-xs text-zinc-400 md:hidden">{t.artistName}</p>
                   </div>
@@ -102,13 +125,13 @@ export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onFavor
                 </div>
 
                 <div className="flex items-center justify-end gap-1 md:w-28">
-                  <button
+                  {!offline && <button
                     onClick={() => toggleFavorite(t)}
                     aria-label={t.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                     className={clsx('rounded p-1 transition md:block', t.favorite ? 'text-brand-400' : 'hidden text-zinc-500 opacity-0 hover:text-white group-hover:opacity-100 touch:opacity-100')}
                   >
                     <Heart size={16} fill={t.favorite ? 'currentColor' : 'none'} />
-                  </button>
+                  </button>}
                   <span className="text-right text-xs md:w-11 md:text-sm tabular-nums text-zinc-400">{formatTime(t.duration)}</span>
                   <div className="relative">
                     <button onClick={() => setMenu(menu === i ? null : i)} aria-label="Plus d’actions"
@@ -119,8 +142,11 @@ export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onFavor
                       <Menu track={t} onClose={() => setMenu(null)}>
                         <MenuItem icon={ListStart} label="Lire ensuite" onClick={() => { player.playNext([t]); notify('Lu juste après le morceau en cours'); }} />
                         <MenuItem icon={ListEnd} label="Ajouter à la file d’attente" onClick={() => { player.addToQueue([t]); notify('Ajouté à la file d’attente'); }} />
-                        <MenuItem icon={ListPlus} label="Ajouter à une playlist…" onClick={() => setAddTo([t])} />
-                        {isTouch() && <>
+                        {!offline && <MenuItem icon={ListPlus} label="Ajouter à une playlist…" onClick={() => setAddTo([t])} />}
+                        {(singles.includes(t.id) || !(t.id in downloads.ready)) && (
+                          <MenuItem icon={Download} label={singles.includes(t.id) ? 'Supprimer de cet appareil' : 'Télécharger'} onClick={() => toggleDownload(t)} />
+                        )}
+                        {isTouch() && !offline && <>
                           <MenuItem icon={Heart} label={t.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} onClick={() => toggleFavorite(t)} />
                           {variant === 'mixed' && <MenuItem icon={Disc3} label="Voir l’album" onClick={() => navigate(`/albums/${t.albumId}`)} />}
                           <MenuItem icon={Mic2} label="Voir l’artiste" onClick={() => navigate(`/artists/${t.artistId}`)} />
@@ -128,6 +154,8 @@ export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onFavor
                           {onMove && i < tracks.length - 1 && <MenuItem icon={ArrowDown} label="Descendre dans la playlist" onClick={() => onMove(i, 1)} />}
                         </>}
                         {onRemove && <MenuItem icon={Trash2} label="Retirer de la playlist" onClick={() => onRemove(i)} danger />}
+                        {isAdmin && <MenuItem icon={Pencil} label="Modifier le titre…" onClick={() => setEditing(t)} />}
+                        {isAdmin && <MenuItem icon={EyeOff} label="Retirer de Music…" onClick={() => setRemoving(t)} danger />}
                       </Menu>
                     )}
                   </div>
@@ -138,6 +166,14 @@ export function TrackList({ tracks, variant = 'mixed', onRemove, onMove, onFavor
         })}
       </ul>
       {addTo && <AddToPlaylistModal tracks={addTo} onClose={() => setAddTo(null)} />}
+      {editing && (
+        <EditTrackDialog track={editing} onClose={() => setEditing(null)}
+          onDone={(fresh) => { setEditing(null); notify('Titre modifié'); onUpdate?.((x) => (x.id === fresh.id ? fresh : x)); }} />
+      )}
+      {removing && (
+        <RemoveDialog title={`Retirer « ${removing.title} » de Music ?`} trackIds={[removing.id]} onClose={() => setRemoving(null)}
+          onDone={() => { const { id } = removing; setRemoving(null); notify('Titre retiré'); onUpdate?.((x) => (x.id === id ? null : x)); }} />
+      )}
     </div>
   );
 }
@@ -195,5 +231,25 @@ export function Equalizer() {
         <span key={i} className="w-[3px] animate-pulse rounded-sm bg-brand-400" style={{ height: `${[60, 100, 40][i]}%`, animationDelay: `${i * 150}ms` }} />
       ))}
     </span>
+  );
+}
+
+/** Liste à cocher, pour retirer plusieurs titres d'un coup. */
+export function TrackChecklist({ tracks, selected, onToggle }: { tracks: Track[]; selected: Set<string>; onToggle: (id: string) => void }) {
+  return (
+    <ul className="-mx-2 text-sm">
+      {tracks.map((t) => (
+        <li key={t.id}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/5">
+            <input type="checkbox" className="h-5 w-5 shrink-0 accent-brand-500" checked={selected.has(t.id)} onChange={() => onToggle(t.id)} />
+            <Cover albumId={t.albumId} hasCover={t.hasCover} className="h-10 w-10 shrink-0 rounded" />
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{t.title}</span>
+              <span className="block truncate text-xs text-zinc-400">{t.artistName} · {t.albumTitle}</span>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { FolderOpen, FolderPlus, Music, RefreshCw, Square, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 import type { Library, ScanStatus } from '@digomis-music/shared';
@@ -140,6 +141,7 @@ export function LibrariesPage() {
               <p className="mt-1 text-sm text-zinc-400">
                 {lib.trackCount.toLocaleString('fr-FR')} titre{lib.trackCount > 1 ? 's' : ''} ·{' '}
                 {lib.lastScanAt ? `scanné le ${formatDate(lib.lastScanAt)}` : 'jamais scanné'}
+                {lib.ignoredCount > 0 && <> · <Link to="/admin/ignored" className="text-brand-400 hover:underline">{lib.ignoredCount.toLocaleString('fr-FR')} retiré{lib.ignoredCount > 1 ? 's' : ''}</Link></>}
               </p>
             </div>
             <div className="flex w-full justify-end gap-1 sm:w-auto">

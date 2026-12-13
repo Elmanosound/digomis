@@ -22,6 +22,34 @@ export interface Library {
   createdAt: string;
   lastScanAt: string | null;
   trackCount: number;
+  /** Fichiers retirés du catalogue à la main, ignorés par les scans. */
+  ignoredCount: number;
+}
+
+/** Fichier retiré du catalogue. */
+export interface LibraryFile {
+  id: string;
+  fileName: string;
+  /** Dossier relatif à la bibliothèque. */
+  folder: string;
+  libraryName: string;
+  fileSize: string;
+}
+
+/** Infos modifiables d'un titre (admins). */
+export interface TrackInfo {
+  title: string;
+  artist: string;
+  album: string;
+  albumArtist: string;
+  trackNumber: number | null;
+  discNumber: number | null;
+}
+
+export interface TrackInfoDetail extends TrackInfo {
+  fileName: string;
+  /** Vrai si au moins une info a été corrigée ici. */
+  edited: boolean;
 }
 
 export interface ArtistSummary {
@@ -54,6 +82,8 @@ export interface Track {
   discNumber: number | null;
   duration: number;
   format: string;
+  /** Taille du fichier, en octets. */
+  fileSize: number;
   hasCover: boolean;
   favorite: boolean;
 }
