@@ -1,13 +1,16 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Check, Eye, EyeOff, Play, RotateCcw, Star, Subtitles, Wand2 } from 'lucide-react';
-import type { MovieDetail } from '@digomis-videoclub/shared';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Check, Eye, EyeOff, Layers, Pencil, Play, RotateCcw, Star, Subtitles, Tv, Wand2 } from 'lucide-react';
+import type { FileRef, MovieDetail } from '@digomis-videoclub/shared';
 import { useApi } from '../lib/hooks';
 import { useSession } from '../lib/auth';
 import { api, imageUrl } from '../lib/api';
 import { formatBytes, formatDate, formatRemaining, formatRuntime, percent } from '../lib/format';
 import { Backdrop } from '../components/Backdrop';
 import { MatchModal } from '../components/MatchModal';
+import { SeriesDialog } from '../components/SeriesDialog';
+import { CollectionDialog } from '../components/CollectionDialog';
+import { RenameDialog } from '../components/RenameDialog';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { Page } from '../components/Layout';
 
@@ -16,6 +19,9 @@ export function MovieDetailPage() {
   const { data: m, error, loading, reload } = useApi<MovieDetail>(`/movies/${id}`);
   const { isAdmin, config } = useSession();
   const [matching, setMatching] = useState(false);
+  const navigate = useNavigate();
+  const [dialog, setDialog] = useState<'series' | 'collection' | 'rename' | null>(null);
+  const refs = useMemo<FileRef[]>(() => (id ? [{ kind: 'movie', id }] : []), [id]);
 
   if (loading && !m) return <Page><Spinner /></Page>;
   if (error || !m) return <Page><ErrorState message={error ?? 'Film introuvable'} onRetry={reload} /></Page>;
@@ -82,8 +88,23 @@ export function MovieDetailPage() {
                 <button className="btn-secondary" onClick={() => setMatching(true)}><Wand2 size={18} /> Corriger la fiche</button>
               )}
             </div>
+            {isAdmin && (
+              <div className="-mx-3 mt-2 flex flex-wrap gap-x-1 text-sm">
+                <button className="btn-ghost" onClick={() => setDialog('rename')}><Pencil size={16} /> Renommer</button>
+                <button className="btn-ghost" onClick={() => setDialog('series')}><Tv size={16} /> Ranger dans une série</button>
+                <button className="btn-ghost" onClick={() => setDialog('collection')}><Layers size={16} /> Ajouter à une collection</button>
+              </div>
+            )}
 
             <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm sm:mt-10 sm:grid-cols-2 sm:gap-x-8">
+              {m.collections.length > 0 && (
+                <>
+                  <dt className="flex items-center gap-1.5 text-zinc-500"><Layers size={14} /> Collection{m.collections.length > 1 ? 's' : ''}</dt>
+                  <dd className="flex flex-wrap gap-x-3 gap-y-1">
+                    {m.collections.map((c) => <Link key={c.id} to={`/collections/${c.id}`} className="text-brand-400 hover:underline">{c.title}</Link>)}
+                  </dd>
+                </>
+              )}
               {m.releaseDate && (<><dt className="text-zinc-500">Sortie</dt><dd>{formatDate(m.releaseDate)}</dd></>)}
               {m.subtitles.length > 0 && (
                 <>
@@ -99,6 +120,16 @@ export function MovieDetailPage() {
         </div>
       </Page>
 
+      {dialog === 'rename' && (
+        <RenameDialog url={`/admin/movies/${m.id}`} title={m.title} year={m.year}
+          onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
+      )}
+      {dialog === 'series' && (
+        <SeriesDialog files={refs} onClose={() => setDialog(null)} onDone={(sid) => navigate(`/series/${sid}`, { replace: true })} />
+      )}
+      {dialog === 'collection' && (
+        <CollectionDialog movieIds={[m.id]} onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
+      )}
       {matching && (
         <MatchModal type="movie" itemId={m.id} initialQuery={m.title} initialYear={m.year}
           onClose={() => setMatching(false)} onMatched={() => { setMatching(false); reload(); }} />

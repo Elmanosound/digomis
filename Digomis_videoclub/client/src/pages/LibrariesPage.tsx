@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ChevronRight, Film, Folder, FolderOpen, FolderPlus, RefreshCw, Square, Trash2, Tv, Wand2, X, ArrowUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import type { BrowseResult, Library, LibraryType, ScanStatus } from '@digomis-videoclub/shared';
 import { api, get } from '../lib/api';
@@ -101,7 +102,11 @@ export function LibrariesPage() {
                 <p className="font-semibold">{lib.name}</p>
                 <p className="truncate font-mono text-xs text-zinc-500">{lib.path}</p>
                 <p className="mt-1 text-sm text-zinc-400">
-                  {lib.itemCount} {lib.type === 'movies' ? 'film' : 'série'}{lib.itemCount > 1 ? 's' : ''}
+                  {[
+                    (lib.movieCount > 0 || lib.type === 'movies') && `${lib.movieCount} film${lib.movieCount > 1 ? 's' : ''}`,
+                    (lib.seriesCount > 0 || lib.type === 'series') && `${lib.seriesCount} série${lib.seriesCount > 1 ? 's' : ''}`,
+                  ].filter(Boolean).join(' · ')}
+                  {lib.unsortedCount > 0 && <> · <Link to="/admin/unsorted" className="text-amber-400 underline">{lib.unsortedCount} à classer</Link></>}
                   {lib.unmatchedCount > 0 && <span className="text-amber-400"> · {lib.unmatchedCount} à identifier</span>}
                   {' · '}{lib.lastScanAt ? `scanné le ${formatDate(lib.lastScanAt)}` : 'jamais scanné'}
                 </p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Clapperboard, FolderCog, Home, LayoutGrid, LogOut, Search, Play, Tv } from 'lucide-react';
+import { Clapperboard, FolderCog, Home, Layers, LayoutGrid, LogOut, Search, Play, Tv } from 'lucide-react';
 import clsx from 'clsx';
 import { useSession } from '../lib/auth';
 import { logout } from '../lib/api';
@@ -10,6 +10,7 @@ const TABS: Tab[] = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
   { to: '/movies', label: 'Films', icon: Clapperboard },
   { to: '/series', label: 'Séries', icon: Tv },
+  { to: '/collections', label: 'Collections', icon: Layers },
   { to: '/search', label: 'Rechercher', icon: Search },
 ];
 
@@ -67,6 +68,7 @@ export function Layout() {
             <NavLink to="/" end className={link}>Accueil</NavLink>
             <NavLink to="/movies" className={link}>Films</NavLink>
             <NavLink to="/series" className={link}>Séries</NavLink>
+            <NavLink to="/collections" className={link}>Collections</NavLink>
           </nav>
 
           <form onSubmit={onSearch} className="ml-auto hidden max-w-xs flex-1 md:block">

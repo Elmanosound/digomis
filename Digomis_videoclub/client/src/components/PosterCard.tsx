@@ -3,6 +3,7 @@ import { Check, Film, Tv, HelpCircle } from 'lucide-react';
 import type { Progress } from '@digomis-videoclub/shared';
 import { imageUrl } from '../lib/api';
 import { percent } from '../lib/format';
+import clsx from 'clsx';
 
 interface Props {
   to: string;
@@ -14,14 +15,19 @@ interface Props {
   caption?: string;
   /** Badge « non identifié » visible des admins. */
   unmatched?: boolean;
+  /** Mode sélection : la carte se coche au lieu d'ouvrir la fiche. */
+  selection?: { selected: boolean; onToggle: () => void };
 }
 
-export function PosterCard({ to, title, year, posterPath, kind, progress, caption, unmatched }: Props) {
+export function PosterCard({ to, title, year, posterPath, kind, progress, caption, unmatched, selection }: Props) {
   const src = imageUrl(posterPath, 'w342');
   const Icon = kind === 'movie' ? Film : Tv;
-  return (
-    <Link to={to} className="group block">
-      <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-zinc-800 transition duration-200 group-hover:-translate-y-1 group-hover:ring-2 group-hover:ring-brand-500">
+  const card = (
+    <>
+      <div className={clsx(
+        'relative aspect-[2/3] overflow-hidden rounded-xl bg-zinc-900 transition duration-200',
+        selection?.selected ? 'ring-3 ring-brand-500' : 'ring-1 ring-zinc-800 group-hover:-translate-y-1 group-hover:ring-2 group-hover:ring-brand-500',
+      )}>
         {src ? (
           <img src={src} alt={title} loading="lazy" className="h-full w-full object-cover" />
         ) : (
@@ -30,7 +36,12 @@ export function PosterCard({ to, title, year, posterPath, kind, progress, captio
             <span className="line-clamp-3 text-sm font-medium text-zinc-300">{title}</span>
           </div>
         )}
-        {progress?.completed && (
+        {selection && (
+          <span className={clsx('absolute right-1.5 top-1.5 z-[1] flex h-7 w-7 items-center justify-center rounded-full border-2 shadow', selection.selected ? 'border-brand-500 bg-brand-600 text-white' : 'border-white/80 bg-black/60')}>
+            {selection.selected && <Check size={16} strokeWidth={3} />}
+          </span>
+        )}
+        {progress?.completed && !selection && (
           <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white shadow">
             <Check size={14} strokeWidth={3} />
           </span>
@@ -48,7 +59,13 @@ export function PosterCard({ to, title, year, posterPath, kind, progress, captio
       </div>
       <p className="mt-2 truncate text-xs font-medium sm:text-sm text-zinc-200">{title}</p>
       <p className="truncate text-xs text-zinc-500">{caption ?? year ?? ' '}</p>
-    </Link>
+    </>
+  );
+  if (!selection) return <Link to={to} className="group block">{card}</Link>;
+  return (
+    <button type="button" aria-pressed={selection.selected} aria-label={title} onClick={selection.onToggle} className="group block w-full min-w-0 text-left">
+      {card}
+    </button>
   );
 }
 

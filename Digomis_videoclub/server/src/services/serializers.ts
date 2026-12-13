@@ -1,6 +1,7 @@
 // Conversion des lignes Prisma vers les types publics de l'API.
 import path from 'path';
 import type {
+  CollectionSummary,
   Episode as EpisodeDto,
   MovieDetail,
   MovieSummary,
@@ -30,7 +31,12 @@ export function toMovieSummary(m: Movie, progress?: WatchProgress | null): Movie
   };
 }
 
-export function toMovieDetail(m: Movie, progress: WatchProgress | null, subtitles: SubtitleTrack[]): MovieDetail {
+export function toMovieDetail(
+  m: Movie,
+  progress: WatchProgress | null,
+  subtitles: SubtitleTrack[],
+  collections: MovieDetail['collections'] = [],
+): MovieDetail {
   return {
     ...toMovieSummary(m, progress),
     originalTitle: m.originalTitle,
@@ -42,6 +48,22 @@ export function toMovieDetail(m: Movie, progress: WatchProgress | null, subtitle
     fileName: path.basename(m.filePath),
     fileSize: m.fileSize.toString(),
     subtitles,
+    collections,
+  };
+}
+
+/** `movies` dans l'ordre de la collection. */
+export function toCollectionSummary(c: {
+  id: string;
+  title: string;
+  movies: { movie: Pick<Movie, 'posterPath' | 'backdropPath'> }[];
+}): CollectionSummary {
+  return {
+    id: c.id,
+    title: c.title,
+    movieCount: c.movies.length,
+    posterPaths: c.movies.flatMap((m) => m.movie.posterPath ?? []).slice(0, 4),
+    backdropPath: c.movies.find((m) => m.movie.backdropPath)?.movie.backdropPath ?? null,
   };
 }
 

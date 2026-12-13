@@ -24,6 +24,8 @@ model Library {
   lastScanAt DateTime?
   movies     Movie[]
   series     Series[]
+  episodes   Episode[]
+  unsorted   UnsortedFile[]
 }
 
 model Movie {
@@ -51,16 +53,20 @@ model Movie {
   addedAt           DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   progress          WatchProgress[]
+  collections       CollectionMovie[]
 
   @@index([libraryId])
   @@index([addedAt])
 }
 
+// Une série appartient à la bibliothèque de son premier fichier, mais peut contenir
+// des épisodes d'autres bibliothèques (fichiers reclassés à la main).
 model Series {
   id                String    @id @default(uuid())
   libraryId         String
   library           Library   @relation(fields: [libraryId], references: [id], onDelete: Cascade)
-  // Dossier de la série (relatif à la bibliothèque), ou nom déduit des fichiers
+  // Dossier de la série (relatif à la bibliothèque), nom déduit des fichiers (~nom),
+  // ou #uuid pour une série créée à la main
   folderKey         String
   title             String
   sortTitle         String
@@ -86,6 +92,9 @@ model Episode {
   id            String          @id @default(uuid())
   seriesId      String
   series        Series          @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  // Bibliothèque où se trouve le fichier
+  libraryId     String
+  library       Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
   filePath      String          @unique
   fileSize      BigInt
   seasonNumber  Int
@@ -100,6 +109,42 @@ model Episode {
   progress      WatchProgress[]
 
   @@index([seriesId, seasonNumber, episodeNumber])
+  @@index([libraryId])
+}
+
+// Vidéo d'une bibliothèque de séries dont on n'a pas pu déduire la série ou
+// l'épisode : un administrateur la classe à la main.
+model UnsortedFile {
+  id        String   @id @default(uuid())
+  libraryId String
+  library   Library  @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  filePath  String   @unique
+  fileSize  BigInt
+  addedAt   DateTime @default(now())
+
+  @@index([libraryId])
+}
+
+// Films d'un même univers, regroupés à la main.
+model Collection {
+  id        String            @id @default(uuid())
+  title     String
+  sortTitle String
+  overview  String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  movies    CollectionMovie[]
+}
+
+model CollectionMovie {
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  movieId      String
+  movie        Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  position     Int
+
+  @@id([collectionId, movieId])
+  @@index([movieId])
 }
 
 // Position de lecture d'un utilisateur, pour reprendre là où il s'était arrêté.

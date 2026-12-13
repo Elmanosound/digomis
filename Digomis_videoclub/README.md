@@ -21,6 +21,7 @@ Les comptes viennent de [Digomis Auth](../Digomis_auth) (voir le [README génér
 - **Sous-titres** intégrés au fichier, ou externes `.srt` / `.vtt` posés à côté de la vidéo
   (`Film.fr.srt`, `Film.en.forced.srt`), convertis en WebVTT, encodage Windows-1252 géré.
 - Recherche, filtres par genre, tris (ajout, titre, année, note).
+- **Classement à la main** (admin) : voir ci-dessous.
 
 ## Nommer ses fichiers
 
@@ -38,6 +39,21 @@ Séries/
 
 Les « samples » de moins de 300 Mo sont ignorés. Les fichiers de série sans numéro
 d'épisode lisible sont signalés en avertissement à la fin du scan.
+
+## Classer à la main (admin)
+
+Rien n'est déplacé ni renommé sur le disque : le classement tient dans la base du Videoclub,
+et les scans le respectent tant que le fichier garde son nom et son emplacement.
+
+- **Films → série** : page *Films* → *Organiser* → choisir les fichiers → *En série*. Saison et
+  épisode sont proposés d'après les noms, et modifiables. Depuis une fiche : *Ranger dans une série*.
+- **Épisodes → films, renumérotation, autre série** : fiche de la série → *Organiser les épisodes*.
+- **Collections** (films d'un même univers) : *Films* → *Organiser* → *Collection*. L'ordre des
+  films se règle sur la page de la collection ; un film peut être dans plusieurs collections.
+- **Vidéos à classer** : dans une bibliothèque de séries, les fichiers sans numéro d'épisode
+  lisible sont listés depuis la page *Bibliothèques*.
+- Un épisode numéroté (`S01E04`) ajouté plus tard dans le dossier d'une série faite à la main la
+  rejoint tout seul.
 
 ## Formats lus
 

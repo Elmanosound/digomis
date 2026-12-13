@@ -6,7 +6,8 @@ import * as tmdb from './tmdb.js';
 
 /** Identifie un film (recherche auto, ou tmdbId imposé par l'admin). */
 export async function matchMovie(movieId: string, forcedTmdbId?: number): Promise<boolean> {
-  const movie = await prisma.movie.findUniqueOrThrow({ where: { id: movieId } });
+  const movie = await prisma.movie.findUnique({ where: { id: movieId } });
+  if (!movie) return false; // reclassé ou supprimé entre-temps
   try {
     const tmdbId = forcedTmdbId ?? (await tmdb.findMovie(movie.title, movie.year))?.id;
     if (!tmdbId) {
@@ -27,7 +28,8 @@ export async function matchMovie(movieId: string, forcedTmdbId?: number): Promis
 
 /** Identifie une série puis renseigne ses épisodes saison par saison. */
 export async function matchSeries(seriesId: string, forcedTmdbId?: number): Promise<boolean> {
-  const series = await prisma.series.findUniqueOrThrow({ where: { id: seriesId } });
+  const series = await prisma.series.findUnique({ where: { id: seriesId } });
+  if (!series) return false;
   try {
     const tmdbId = forcedTmdbId ?? (await tmdb.findSeries(series.title, series.year))?.id;
     if (!tmdbId) {
@@ -57,8 +59,9 @@ export async function refreshEpisodes(seriesId: string, tmdbId: number) {
     for (const ep of episodes.filter((e) => e.seasonNumber === season)) {
       const m = byNumber.get(ep.episodeNumber);
       if (!m) continue;
-      await prisma.episode.update({
-        where: { id: ep.id },
+      // updateMany : sans erreur si l'épisode vient d'être reclassé ; son numéro doit être resté le même.
+      await prisma.episode.updateMany({
+        where: { id: ep.id, seriesId, seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber },
         data: { title: m.title, overview: m.overview, stillPath: m.stillPath, airDate: m.airDate, runtime: m.runtime },
       });
     }

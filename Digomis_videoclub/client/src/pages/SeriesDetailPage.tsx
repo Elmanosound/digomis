@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Check, Play, Star, Tv, Wand2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Check, CheckCheck, Film, ListChecks, ListOrdered, Pencil, Play, Star, Tv, Wand2 } from 'lucide-react';
 import clsx from 'clsx';
-import type { SeriesDetail } from '@digomis-videoclub/shared';
+import type { FileRef, SeriesDetail } from '@digomis-videoclub/shared';
 import { useApi } from '../lib/hooks';
 import { useSession } from '../lib/auth';
 import { api, imageUrl } from '../lib/api';
 import { episodeCode, formatRuntime, percent, seasonLabel } from '../lib/format';
 import { Backdrop } from '../components/Backdrop';
 import { MatchModal } from '../components/MatchModal';
+import { SelectionBar } from '../components/SelectionBar';
+import { SeriesDialog } from '../components/SeriesDialog';
+import { RenameDialog } from '../components/RenameDialog';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { Page } from '../components/Layout';
 
@@ -18,6 +21,18 @@ export function SeriesDetailPage() {
   const { isAdmin, config } = useSession();
   const [season, setSeason] = useState<number | null>(null);
   const [matching, setMatching] = useState(false);
+  const navigate = useNavigate();
+  // Organiser (admins) : choisir des épisodes pour les renuméroter, les déplacer ou en faire des films.
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [dialog, setDialog] = useState<'series' | 'rename' | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refs = useMemo<FileRef[]>(() => [...(selected ?? [])].map((eid) => ({ kind: 'episode', id: eid })), [selected]);
+  useEffect(() => {
+    setSelected(null);
+    setDialog(null);
+    setSeason(null);
+  }, [id]);
 
   // Saison affichée par défaut : celle du prochain épisode à voir.
   useEffect(() => {
@@ -33,6 +48,35 @@ export function SeriesDetailPage() {
   async function toggleWatched(episodeId: string, watched: boolean) {
     await api('POST', `/progress/episode/${episodeId}/watched`, { watched });
     reload();
+  }
+
+  const toggle = (ids: string[]) =>
+    setSelected((sel) => {
+      const next = new Set(sel);
+      const all = ids.every((x) => next.has(x));
+      for (const x of ids) {
+        if (all) next.delete(x);
+        else next.add(x);
+      }
+      return next;
+    });
+
+  async function toMovies() {
+    setBusy(true);
+    setFailure(null);
+    try {
+      const { movieIds } = await api<{ movieIds: string[] }>('POST', '/admin/organize/movies', { items: refs });
+      // Plus aucun épisode : la série n'existe plus.
+      if (refs.length === s!.episodeCount) navigate(movieIds.length === 1 ? `/movies/${movieIds[0]}` : '/movies', { replace: true });
+      else {
+        setSelected(null);
+        reload();
+      }
+    } catch (err) {
+      setFailure((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -70,6 +114,12 @@ export function SeriesDetailPage() {
                 <button className="btn-secondary" onClick={() => setMatching(true)}><Wand2 size={18} /> Corriger la fiche</button>
               )}
             </div>
+            {isAdmin && (
+              <div className="-mx-3 mt-2 flex flex-wrap gap-x-1 text-sm">
+                <button className="btn-ghost" onClick={() => setDialog('rename')}><Pencil size={16} /> Renommer</button>
+                <button className="btn-ghost" onClick={() => setSelected((x) => (x ? null : new Set()))}><ListChecks size={16} /> Organiser les épisodes</button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -90,12 +140,22 @@ export function SeriesDetailPage() {
             ))}
           </div>
 
+          {selected && current && (
+            <button className="btn-ghost -ml-3 mt-3 text-sm" onClick={() => toggle(current.episodes.map((e) => e.id))}><CheckCheck size={16} /> Toute la saison</button>
+          )}
+          {failure && <p className="mt-3 text-sm text-red-400">{failure}</p>}
+
           <ul className="mt-4 space-y-2 sm:mt-6 sm:space-y-3">
             {current?.episodes.map((e) => {
               const still = imageUrl(e.stillPath, 'w500') ?? imageUrl(s.backdropPath, 'w500');
               const p = e.progress;
               return (
                 <li key={e.id} className="group -mx-2 flex gap-3 rounded-xl p-2 sm:mx-0 sm:gap-4 transition hover:bg-zinc-900/80">
+                  {selected && (
+                    <label className="-m-2 mr-0 flex cursor-pointer items-center p-2">
+                      <input type="checkbox" className="h-5 w-5 accent-brand-500" aria-label={`Choisir l’épisode ${e.episodeNumber}`} checked={selected.has(e.id)} onChange={() => toggle([e.id])} />
+                    </label>
+                  )}
                   <Link to={`/watch/episode/${e.id}`} className="relative aspect-video w-32 shrink-0 self-start overflow-hidden rounded-lg bg-zinc-900 sm:w-56">
                     {still && <img src={still} alt="" loading="lazy" className="h-full w-full object-cover" />}
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100 touch:bg-transparent touch:opacity-90">
@@ -125,15 +185,35 @@ export function SeriesDetailPage() {
                       </button>
                     </div>
                     <p className="text-xs text-zinc-500">{[formatRuntime(e.runtime), e.airDate?.slice(0, 4)].filter(Boolean).join(' · ')}</p>
-                    <p className="mt-1.5 line-clamp-2 break-words text-xs text-zinc-400 sm:text-sm">{e.overview ?? e.fileName}</p>
+                    <p className="mt-1.5 line-clamp-2 break-words text-xs text-zinc-400 sm:text-sm">{selected ? e.fileName : e.overview ?? e.fileName}</p>
                   </div>
                 </li>
               );
             })}
           </ul>
         </div>
+        {selected && (
+          <SelectionBar count={refs.length} onCancel={() => setSelected(null)}>
+            <button className="btn-secondary" disabled={!refs.length || busy} onClick={toMovies}><Film size={16} /> En films</button>
+            <button className="btn-primary" disabled={!refs.length || busy} onClick={() => setDialog('series')}><ListOrdered size={16} /> Déplacer</button>
+          </SelectionBar>
+        )}
       </Page>
 
+      {dialog === 'rename' && (
+        <RenameDialog url={`/admin/series/${s.id}`} title={s.title} year={s.year}
+          onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
+      )}
+      {dialog === 'series' && (
+        <SeriesDialog files={refs} series={{ id: s.id, title: s.title }} onClose={() => setDialog(null)}
+          onDone={(sid) => {
+            setDialog(null);
+            setSelected(null);
+            setSeason(null);
+            if (sid === s.id) reload();
+            else navigate(`/series/${sid}`);
+          }} />
+      )}
       {matching && (
         <MatchModal type="series" itemId={s.id} initialQuery={s.title} initialYear={s.year}
           onClose={() => setMatching(false)} onMatched={() => { setMatching(false); reload(); }} />

@@ -10,6 +10,7 @@ import { env, tmdbEnabled } from '../config/env.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
 import { isAllowedMediaPath } from '../utils/paths.js';
 import { forgetLibrary, getScanStatus, startScan, stopScan } from '../services/scanner.js';
+import { deleteLibrary } from '../services/organize.js';
 import { matchMovie, matchSeries } from '../services/metadata.js';
 import { searchMovies, searchSeries } from '../services/tmdb.js';
 
@@ -26,14 +27,13 @@ async function assertDirectory(p: string) {
 router.get('/libraries', async (_req, res) => {
   const libs = await prisma.library.findMany({
     orderBy: { createdAt: 'asc' },
-    include: { _count: { select: { movies: true, series: true } } },
+    include: { _count: { select: { movies: true, series: true, unsorted: true } } },
   });
   const unmatched = await Promise.all(
-    libs.map((l) =>
-      l.type === 'movies'
-        ? prisma.movie.count({ where: { libraryId: l.id, matched: false } })
-        : prisma.series.count({ where: { libraryId: l.id, matched: false } }),
-    ),
+    libs.map(async (l) => {
+      const where = { libraryId: l.id, matched: false };
+      return (await prisma.movie.count({ where })) + (await prisma.series.count({ where }));
+    }),
   );
   const body: Library[] = libs.map((l, i) => ({
     id: l.id,
@@ -42,8 +42,10 @@ router.get('/libraries', async (_req, res) => {
     type: l.type as Library['type'],
     createdAt: l.createdAt.toISOString(),
     lastScanAt: l.lastScanAt?.toISOString() ?? null,
-    itemCount: l.type === 'movies' ? l._count.movies : l._count.series,
+    movieCount: l._count.movies,
+    seriesCount: l._count.series,
     unmatchedCount: unmatched[i],
+    unsortedCount: l._count.unsorted,
   }));
   res.json({ libraries: body });
 });
@@ -79,9 +81,7 @@ router.patch('/libraries/:id', async (req, res) => {
 
 router.delete('/libraries/:id', async (req, res) => {
   // Supprime seulement l'index du Videoclub : les fichiers du NAS ne sont jamais touchés.
-  await prisma.library.delete({ where: { id: req.params.id } }).catch(() => {
-    throw notFound('Bibliothèque introuvable');
-  });
+  if (!(await deleteLibrary(req.params.id))) throw notFound('Bibliothèque introuvable');
   forgetLibrary(req.params.id);
   res.status(204).end();
 });

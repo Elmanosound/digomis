@@ -68,44 +68,65 @@ async function findFiles(lib: Library, accept: (name: string) => boolean) {
   return result;
 }
 
-async function scanMovies(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
-  const existing = await prisma.movie.findMany({ where: { libraryId: lib.id }, select: { id: true, filePath: true, fileSize: true } });
-  const known = new Map(existing.map((m) => [m.filePath, m]));
-  const onDisk = new Set(files.map((f) => f.path));
+type Known = { table: 'movie' | 'episode' | 'unsorted'; id: string; libraryId: string; fileSize: bigint; seriesId: string | null };
 
-  status.total = files.length;
-  for (const file of files) {
-    queue.check(lib.id);
-    status.processed++;
-    const current = known.get(file.path);
-    if (current) {
-      if (current.fileSize !== file.size) {
-        await prisma.movie.update({ where: { id: current.id }, data: { fileSize: file.size } });
-      }
-      continue;
-    }
+/** Tous les fichiers déjà classés, quel que soit leur type. */
+async function knownFiles() {
+  const known = new Map<string, Known>();
+  const select = { id: true, libraryId: true, filePath: true, fileSize: true };
+  for (const m of await prisma.movie.findMany({ select })) known.set(m.filePath, { table: 'movie', seriesId: null, ...m });
+  for (const u of await prisma.unsortedFile.findMany({ select })) known.set(u.filePath, { table: 'unsorted', seriesId: null, ...u });
+  for (const e of await prisma.episode.findMany({ select: { ...select, seriesId: true } })) known.set(e.filePath, { table: 'episode', ...e });
+  return known;
+}
+
+/** La série commune à tous les fichiers connus d'un groupe, ou null s'ils sont partagés. */
+class SeriesByGroup {
+  private groups = new Map<string, string | null>();
+  add(key: string, seriesId: string | null) {
+    this.groups.set(key, this.groups.has(key) && this.groups.get(key) !== seriesId ? null : seriesId);
+  }
+  get(key: string) {
+    return this.groups.get(key) ?? null;
+  }
+}
+
+async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
+  const known = await knownFiles();
+  const mine = [...known].filter(([, k]) => k.libraryId === lib.id);
+  if (files.length === 0 && mine.length > 0) {
+    // Point de montage vide plutôt que bibliothèque vidée : tout oublier ferait
+    // perdre le classement fait à la main et les positions de lecture.
+    addError(`Aucune vidéo trouvée dans ${lib.path} : rien n'a été retiré (disque débranché ?)`);
+    return;
+  }
+
+  // Premier dossier sous la bibliothèque : "Séries/Dark/Saison 1/…" → « Dark »
+  const topFolder = (file: string) => {
+    const parts = path.relative(lib.path, file).split(path.sep);
+    return parts.length > 1 ? parts[0] : null;
+  };
+  // Un fichier ajouté à côté de fichiers reclassés suit le même classement.
+  const byTopFolder = new SeriesByGroup();
+  const byFolder = new SeriesByGroup();
+  for (const [file, k] of mine) {
+    const top = topFolder(file);
+    if (top && k.table === 'episode') byTopFolder.add(top, k.seriesId);
+    byFolder.add(path.dirname(file), k.seriesId);
+  }
+
+  const addMovie = async (file: FoundFile) => {
     const { title, year } = parseMovie(file.path);
     await prisma.movie.create({
       data: { libraryId: lib.id, filePath: file.path, fileSize: file.size, title, year, sortTitle: sortTitle(title), genres: [] },
     });
-    status.added++;
-  }
-
-  const gone = existing.filter((m) => isGone(m.filePath, onDisk, unreadable)).map((m) => m.id);
-  if (gone.length) {
-    await prisma.movie.deleteMany({ where: { id: { in: gone } } });
-    status.removed += gone.length;
-  }
-}
-
-async function scanSeries(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
-  const existing = await prisma.episode.findMany({
-    where: { series: { libraryId: lib.id } },
-    select: { id: true, filePath: true, fileSize: true },
-  });
-  const known = new Map(existing.map((e) => [e.filePath, e]));
-  const onDisk = new Set(files.map((f) => f.path));
-  const seriesCache = new Map<string, string>();
+  };
+  const addEpisode = (file: FoundFile, seriesId: string, ep: { season: number; episode: number }) =>
+    prisma.episode.create({
+      data: { seriesId, libraryId: lib.id, filePath: file.path, fileSize: file.size, seasonNumber: ep.season, episodeNumber: ep.episode },
+    });
+  const existingSeries = async (id: string | null) =>
+    id && (await prisma.series.findUnique({ where: { id }, select: { id: true } })) ? id : null;
 
   status.total = files.length;
   for (const file of files) {
@@ -114,27 +135,34 @@ async function scanSeries(lib: Library, files: FoundFile[], unreadable: WalkResu
     const current = known.get(file.path);
     if (current) {
       if (current.fileSize !== file.size) {
-        await prisma.episode.update({ where: { id: current.id }, data: { fileSize: file.size } });
+        const args = { where: { id: current.id }, data: { fileSize: file.size } };
+        if (current.table === 'movie') await prisma.movie.updateMany(args);
+        else if (current.table === 'episode') await prisma.episode.updateMany(args);
+        else await prisma.unsortedFile.updateMany(args);
       }
       continue;
     }
 
     const ep = parseEpisode(file.path);
-    if (!ep) {
-      addError(`Saison/épisode introuvable dans le nom : ${path.relative(lib.path, file.path)}`);
+    if (lib.type === 'movies') {
+      const dir = path.dirname(file.path);
+      const sibling = ep && dir !== lib.path ? await existingSeries(byFolder.get(dir)) : null;
+      if (ep && sibling) await addEpisode(file, sibling, ep);
+      else await addMovie(file);
+      status.added++;
       continue;
     }
 
-    // Série = premier dossier sous la bibliothèque ("Séries/Dark/Saison 1/…"),
-    // ou, pour un fichier posé à la racine, le nom lu avant SxxEyy.
-    const parts = path.relative(lib.path, file.path).split(path.sep);
-    const folderKey = parts.length > 1 ? parts[0] : ep.showName ? `~${ep.showName}` : null;
-    if (!folderKey) {
-      addError(`Série inconnue pour : ${parts.join('/')}`);
+    // Bibliothèque de séries : premier dossier, ou, pour un fichier posé à la
+    // racine, le nom lu avant SxxEyy.
+    const top = topFolder(file.path);
+    const folderKey = top ?? (ep?.showName ? `~${ep.showName}` : null);
+    if (!ep || !folderKey) {
+      addError(`À classer à la main, série ou épisode introuvable dans le nom : ${path.relative(lib.path, file.path)}`);
+      await prisma.unsortedFile.create({ data: { libraryId: lib.id, filePath: file.path, fileSize: file.size } });
       continue;
     }
-
-    let seriesId = seriesCache.get(folderKey);
+    let seriesId = top ? await existingSeries(byTopFolder.get(top)) : null;
     if (!seriesId) {
       const { title, year } = parseTitle(folderKey.replace(/^~/, ''));
       const series = await prisma.series.upsert({
@@ -143,28 +171,22 @@ async function scanSeries(lib: Library, files: FoundFile[], unreadable: WalkResu
         create: { libraryId: lib.id, folderKey, title, year, sortTitle: sortTitle(title), genres: [] },
       });
       seriesId = series.id;
-      seriesCache.set(folderKey, seriesId);
     }
-
-    await prisma.episode.create({
-      data: {
-        seriesId,
-        filePath: file.path,
-        fileSize: file.size,
-        seasonNumber: ep.season,
-        episodeNumber: ep.episode,
-      },
-    });
+    await addEpisode(file, seriesId, ep);
     status.added++;
   }
 
-  const gone = existing.filter((e) => isGone(e.filePath, onDisk, unreadable)).map((e) => e.id);
+  const onDisk = new Set(files.map((f) => f.path));
+  const gone = mine.filter(([file]) => isGone(file, onDisk, unreadable)).map(([, k]) => k.id);
   if (gone.length) {
-    await prisma.episode.deleteMany({ where: { id: { in: gone } } });
-    status.removed += gone.length;
+    const where = { id: { in: gone } };
+    const movies = await prisma.movie.deleteMany({ where });
+    const episodes = await prisma.episode.deleteMany({ where });
+    await prisma.unsortedFile.deleteMany({ where });
+    status.removed += movies.count + episodes.count;
   }
   // Séries dont il ne reste plus aucun épisode.
-  await prisma.series.deleteMany({ where: { libraryId: lib.id, episodes: { none: {} } } });
+  await prisma.series.deleteMany({ where: { episodes: { none: {} } } });
 }
 
 async function fetchMetadata(lib: Library, retryUnmatched: boolean) {
@@ -176,30 +198,27 @@ async function fetchMetadata(lib: Library, retryUnmatched: boolean) {
     ? { matched: false }
     : { matched: false, metadataCheckedAt: null };
 
-  if (lib.type === 'movies') {
-    const movies = await prisma.movie.findMany({ where: { libraryId: lib.id, ...pending }, select: { id: true } });
-    status.total = movies.length;
-    for (const m of movies) {
-      queue.check(lib.id);
-      await matchMovie(m.id);
-      status.processed++;
-    }
-  } else {
-    const series = await prisma.series.findMany({ where: { libraryId: lib.id, ...pending }, select: { id: true, tmdbId: true } });
-    status.total = series.length;
-    for (const s of series) {
-      queue.check(lib.id);
-      await matchSeries(s.id);
-      status.processed++;
-    }
+  const where = { libraryId: lib.id, ...pending };
+  const movies = await prisma.movie.findMany({ where, select: { id: true } });
+  const series = await prisma.series.findMany({ where, select: { id: true } });
+  status.total = movies.length + series.length;
+  for (const m of movies) {
+    queue.check(lib.id);
+    await matchMovie(m.id);
+    status.processed++;
+  }
+  for (const s of series) {
+    queue.check(lib.id);
+    await matchSeries(s.id);
+    status.processed++;
   }
 }
 
 /** Séries déjà identifiées : complète les épisodes ajoutés depuis. */
 async function fillNewEpisodes(lib: Library) {
-  if (!tmdbEnabled || lib.type !== 'series') return;
+  if (!tmdbEnabled) return;
   const series = await prisma.series.findMany({
-    where: { libraryId: lib.id, matched: true, tmdbId: { not: null }, episodes: { some: { title: null } } },
+    where: { matched: true, tmdbId: { not: null }, episodes: { some: { title: null, libraryId: lib.id } } },
     select: { id: true, tmdbId: true },
   });
   for (const s of series) {
@@ -222,8 +241,7 @@ async function scanOne(lib: Library, retryUnmatched: boolean) {
 
   const { files: found, unreadable } = await findFiles(lib, isVideoFile);
   const files = found.filter((f) => !isSample(f));
-  if (lib.type === 'movies') await scanMovies(lib, files, unreadable);
-  else await scanSeries(lib, files, unreadable);
+  await scanFiles(lib, files, unreadable);
 
   await fetchMetadata(lib, retryUnmatched);
   await fillNewEpisodes(lib);

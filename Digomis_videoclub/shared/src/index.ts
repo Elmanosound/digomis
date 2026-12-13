@@ -29,8 +29,11 @@ export interface Library {
   type: LibraryType;
   createdAt: string;
   lastScanAt: string | null;
-  itemCount: number;
+  movieCount: number;
+  seriesCount: number;
   unmatchedCount: number;
+  /** Vidéos à classer à la main (bibliothèques de séries). */
+  unsortedCount: number;
 }
 
 export interface Progress {
@@ -69,6 +72,7 @@ export interface MovieDetail extends MovieSummary {
   fileName: string;
   fileSize: string;
   subtitles: SubtitleTrack[];
+  collections: { id: string; title: string }[];
 }
 
 export interface SeriesSummary {
@@ -123,6 +127,44 @@ export interface HomeData {
   continueWatching: ContinueItem[];
   recentMovies: MovieSummary[];
   recentSeries: SeriesSummary[];
+  collections: CollectionSummary[];
+}
+
+/** Films d'un même univers, regroupés par un administrateur. */
+export interface CollectionSummary {
+  id: string;
+  title: string;
+  movieCount: number;
+  /** Affiches des premiers films (4 au plus). */
+  posterPaths: string[];
+  backdropPath: string | null;
+}
+
+export interface CollectionDetail extends CollectionSummary {
+  overview: string | null;
+  /** Dans l'ordre choisi. */
+  movies: MovieSummary[];
+}
+
+/** Un fichier, quel que soit son classement actuel. */
+export interface FileRef {
+  kind: 'movie' | 'episode' | 'unsorted';
+  id: string;
+}
+
+export interface UnsortedFile {
+  id: string;
+  fileName: string;
+  /** Dossier, relatif à la bibliothèque. */
+  folder: string;
+  libraryName: string;
+  fileSize: string;
+}
+
+/** Numérotation proposée avant de regrouper des fichiers en série. */
+export interface SeriesPreview {
+  title: string;
+  items: (FileRef & { fileName: string; season: number; episode: number })[];
 }
 
 export interface Paginated<T> {

@@ -8,6 +8,7 @@ import { formatRemaining, formatRuntime, percent } from '../lib/format';
 import { Backdrop } from '../components/Backdrop';
 import { Row } from '../components/Row';
 import { PosterCard } from '../components/PosterCard';
+import { CollectionCard } from '../components/CollectionCard';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { Page } from '../components/Layout';
@@ -100,6 +101,14 @@ export function HomePage() {
                 <PosterCard to={`/movies/${m.id}`} kind="movie" title={m.title} year={m.year}
                   posterPath={m.posterPath} progress={m.progress} unmatched={isAdmin && !m.matched} />
               </div>
+            ))}
+          </Row>
+        )}
+
+        {data.collections.length > 0 && (
+          <Row title="Collections" seeAll="/collections">
+            {data.collections.map((c) => (
+              <div key={c.id} className="w-28 shrink-0 sm:w-44"><CollectionCard collection={c} /></div>
             ))}
           </Row>
         )}

@@ -9,6 +9,8 @@ import { SeriesDetailPage } from './pages/SeriesDetailPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { SearchPage } from './pages/SearchPage';
 import { LibrariesPage } from './pages/LibrariesPage';
+import { CollectionPage, CollectionsPage } from './pages/CollectionPages';
+import { UnsortedPage } from './pages/UnsortedPage';
 
 function AdminOnly({ children }: { children: ReactNode }) {
   const { isAdmin } = useSession();
@@ -27,8 +29,11 @@ export default function App() {
             <Route path="movies/:id" element={<MovieDetailPage />} />
             <Route path="series" element={<CatalogPage key="series" type="series" />} />
             <Route path="series/:id" element={<SeriesDetailPage />} />
+            <Route path="collections" element={<CollectionsPage />} />
+            <Route path="collections/:id" element={<CollectionPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="admin/libraries" element={<AdminOnly><LibrariesPage /></AdminOnly>} />
+            <Route path="admin/unsorted" element={<AdminOnly><UnsortedPage /></AdminOnly>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Film, Search, Tv } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Film, Layers, ListChecks, Search, Tv } from 'lucide-react';
 import clsx from 'clsx';
-import type { MovieSummary, Paginated, SeriesSummary } from '@digomis-videoclub/shared';
+import type { FileRef, MovieSummary, Paginated, SeriesSummary } from '@digomis-videoclub/shared';
 import { useApi, useDebounced } from '../lib/hooks';
 import { useSession } from '../lib/auth';
 import { Page } from '../components/Layout';
 import { PosterCard, PosterGrid } from '../components/PosterCard';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
+import { SelectionBar } from '../components/SelectionBar';
+import { SeriesDialog } from '../components/SeriesDialog';
+import { CollectionDialog } from '../components/CollectionDialog';
 
 const SORTS = [
   { value: 'added', label: 'Ajout récent' },
@@ -57,6 +60,19 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
   const isMovies = type === 'movies';
   const filtered = Boolean(genre || debounced);
 
+  // Organiser (admins) : choisir des films, même en changeant de filtre, puis les regrouper.
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [dialog, setDialog] = useState<'series' | 'collection' | null>(null);
+  const ids = useMemo(() => [...(selected ?? [])], [selected]);
+  const refs = useMemo<FileRef[]>(() => ids.map((id) => ({ kind: 'movie', id })), [ids]);
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
   return (
     <Page>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -64,6 +80,9 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
           <h1 className="text-2xl font-bold sm:text-3xl">{isMovies ? 'Films' : 'Séries'}</h1>
           {data && <p className="mt-1 text-sm text-zinc-500">{data.total} titre{data.total > 1 ? 's' : ''}</p>}
         </div>
+        {isAdmin && isMovies && items.length > 0 && !selected && (
+          <button className="btn-secondary py-2 sm:order-last" onClick={() => setSelected(new Set())}><ListChecks size={18} /> Organiser</button>
+        )}
         <div className="flex w-full gap-2 sm:w-auto">
           <label className="relative flex-1 sm:flex-none">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
@@ -99,7 +118,8 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
               {items.map((item) =>
                 isMovies ? (
                   <PosterCard key={item.id} to={`/movies/${item.id}`} kind="movie" title={item.title} year={item.year}
-                    posterPath={item.posterPath} progress={(item as MovieSummary).progress} unmatched={isAdmin && !item.matched} />
+                    posterPath={item.posterPath} progress={(item as MovieSummary).progress} unmatched={isAdmin && !item.matched}
+                    selection={selected ? { selected: selected.has(item.id), onToggle: () => toggle(item.id) } : undefined} />
                 ) : (
                   <PosterCard key={item.id} to={`/series/${item.id}`} kind="series" title={item.title} year={item.year}
                     posterPath={item.posterPath} unmatched={isAdmin && !item.matched}
@@ -117,6 +137,15 @@ export function CatalogPage({ type }: { type: 'movies' | 'series' }) {
           </>
         )}
       </div>
+
+      {selected && (
+        <SelectionBar count={ids.length} onCancel={() => setSelected(null)}>
+          <button className="btn-secondary" disabled={!ids.length} onClick={() => setDialog('series')}><Tv size={16} /> En série</button>
+          <button className="btn-primary" disabled={!ids.length} onClick={() => setDialog('collection')}><Layers size={16} /> Collection</button>
+        </SelectionBar>
+      )}
+      {dialog === 'series' && <SeriesDialog files={refs} onClose={() => setDialog(null)} onDone={(id) => navigate(`/series/${id}`)} />}
+      {dialog === 'collection' && <CollectionDialog movieIds={ids} onClose={() => setDialog(null)} onDone={(id) => navigate(`/collections/${id}`)} />}
     </Page>
   );
 }

@@ -8,6 +8,7 @@ import { getCachedImage, isValidImage } from '../services/images.js';
 import catalogRoutes from './catalog.routes.js';
 import playbackRoutes from './playback.routes.js';
 import adminRoutes from './admin.routes.js';
+import organizeRoutes from './organize.routes.js';
 
 const router = Router();
 
@@ -39,6 +40,6 @@ router.use(playbackRoutes);
 router.use(requireAuth, catalogRoutes);
 
 // Administration : réservée aux admins Digomis.
-router.use('/admin', requireAuth, requireAdmin, adminRoutes);
+router.use('/admin', requireAuth, requireAdmin, adminRoutes, organizeRoutes);
 
 export default router;
