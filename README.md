@@ -78,7 +78,7 @@ Guide pas à pas : **[docs/install-zorin.md](docs/install-zorin.md)**.
 |---|---|
 | `scripts/install-zorin.sh` | Installation complète (relançable sans risque) |
 | `scripts/update-zorin.sh` | git pull, sauvegarde, rebuild, migrations, redémarrage |
-| `scripts/backup.sh` | Sauvegarde des bases, des clés et de la configuration |
+| `scripts/backup.sh` | Sauvegarde des bases, des clés, de la configuration, des fichiers du Cloud et des justificatifs de Family |
 | `scripts/remote-access.sh` | Accès hors de la maison par Tailscale ([guide](docs/acces-distance.md)) |
 | `scripts/uninstall-zorin.sh` | Retire services et appli de bureau (`--purge` : efface aussi données et fichiers) |
 

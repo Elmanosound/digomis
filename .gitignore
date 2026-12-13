@@ -24,5 +24,8 @@ backups/
 logs/
 cloud-storage/
 
+# Données de l'installation sur le mini PC
+/backups/
+/cloud-storage/
 # Justificatifs (et anciennes photos) de Digomis Family
 Digomis_family/server/uploads/

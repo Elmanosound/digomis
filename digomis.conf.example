@@ -40,9 +40,8 @@ TRANSCODE_MAX_JOBS=3
 
 # ── Cloud (fichiers personnels et partagés) ────────────────────────────────
 # Dossier où sont rangés les fichiers du Cloud : mettez-le sur le gros disque
-# (ex. /mnt/media/Digomis Cloud). Vide = <dossier d'installation>/cloud-storage
-# Ces fichiers ne sont PAS inclus dans la sauvegarde quotidienne (trop volumineux) :
-# sauvegardez ce dossier sur un autre disque.
+# (ex. /mnt/media/digomis-cloud). Vide = <dossier d'installation>/cloud-storage
+# Un chemin avec des espaces se met entre guillemets.
 CLOUD_STORAGE_DIR=
 # Taille maximale d'un fichier envoyé, en Mo (0 = illimitée)
 CLOUD_MAX_UPLOAD_MB=0
@@ -87,6 +86,11 @@ DESKTOP_AUTOSTART=no
 # Vide = <dossier d'installation>/backups
 BACKUP_DIR=
 BACKUP_RETENTION_DAYS=14
+# Copie des fichiers du Cloud et des justificatifs de Family (yes / no)
+FILES_BACKUP=yes
+# Où les copier. Idéalement sur un AUTRE disque que le Cloud (ex. /mnt/sauvegarde/digomis) :
+# sinon, une panne du disque emporte les fichiers ET leur copie. Vide = <BACKUP_DIR>/fichiers
+FILES_BACKUP_DIR=
 
 # ── Pare-feu ─────────────────────────────────────────────────────────────────
 # yes : si ufw est actif, ouvre les ports Digomis (4000, 4100, 4200, 4300, 4400) au réseau local

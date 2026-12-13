@@ -132,5 +132,5 @@ echo -e "  ${BOLD}Commandes utiles :${NC}"
 echo -e "    systemctl status digomis-auth digomis-videoclub digomis-music digomis-cloud digomis-family"
 echo -e "    sudo journalctl -u digomis-videoclub -f        # logs en direct"
 echo -e "    sudo bash scripts/update-zorin.sh              # mise à jour"
-echo -e "    sudo bash scripts/backup.sh                    # sauvegarde immédiate"
+echo -e "    sudo bash scripts/backup.sh                    # sauvegarde immédiate, fichiers du Cloud compris"
 echo

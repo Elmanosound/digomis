@@ -27,7 +27,7 @@ Le rôle *admin* d'un groupe familial est indépendant du rôle *admin* de Digom
 
 - Supprimer un compte dans le portail bloque la connexion, mais garde ici son profil et ce qu'il
   a créé. Un compte recréé ensuite, même avec la même adresse, repart d'un profil neuf.
-- Les justificatifs du budget sont dans `server/uploads`, **hors de la sauvegarde quotidienne**.
+- Les justificatifs du budget sont dans `server/uploads`, copiés chaque nuit par la sauvegarde.
 - La localisation du navigateur demande HTTPS ou `localhost` : elle ne marche pas par
   `http://<ip>:4400`, mais marche par l'[accès à distance](../docs/acces-distance.md) (HTTPS).
 

@@ -32,7 +32,8 @@ fi
 ensure_databases
 
 step "Sauvegarde avant mise à jour"
-bash "$SCRIPT_DIR/backup.sh" || warn "Sauvegarde impossible, on continue"
+# Sans les fichiers : une mise à jour n'y touche pas, et les copier peut être long.
+bash "$SCRIPT_DIR/backup.sh" --sans-fichiers || warn "Sauvegarde impossible, on continue"
 
 step "Build et migrations"
 install_media_tools

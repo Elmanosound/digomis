@@ -2,23 +2,30 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Digomis — sauvegarde (tous les jours à 03:00 via digomis-backup.timer)
 #
-#    sudo bash scripts/backup.sh
+#    sudo bash scripts/backup.sh                  # tout
+#    sudo bash scripts/backup.sh --sans-fichiers  # l'archive seulement (mises à jour)
 #
-#  Archive digomis-AAAA-MM-JJ_HH-MM-SS.tar.gz contenant :
+#  1. Archive digomis-AAAA-MM-JJ_HH-MM-SS.tar.gz dans BACKUP_DIR :
 #    digomis_auth.dump, digomis_family.dump…    base de chaque appli (pg_dump -Fc)
 #    auth-keys/                                 clés de signature des sessions
 #    digomis.conf                               configuration (contient des secrets)
-#  Les films et séries ne sont PAS sauvegardés ici (trop volumineux) : seul
-#  l'index du Videoclub l'est. Les fichiers du Cloud et les justificatifs de Family
-#  (Digomis_family/server/uploads) non plus : copiez ces dossiers à part. Les affiches se re-téléchargent toutes seules.
+#  2. Copie des fichiers du Cloud et des justificatifs de Family dans
+#     FILES_BACKUP_DIR (voir scripts/backup-files.mjs)
 #
-#  Restauration (exemple pour une base) :
-#    tar xzf digomis-….tar.gz -C /tmp/restore
-#    sudo -u postgres pg_restore --clean --if-exists -d digomis_videoclub /tmp/restore/digomis_videoclub.dump
-#    sudo cp -a /tmp/restore/auth-keys/. /opt/digomis/Digomis_auth/server/data/keys/
+#  Les films, séries et musiques ne sont PAS sauvegardés (trop volumineux) : seul
+#  leur index l'est. Les affiches se re-téléchargent toutes seules.
+#
+#  Restauration : docs/install-zorin.md, « Restaurer une sauvegarde ».
 # ═══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+WITH_FILES=yes
+case "${1:-}" in
+  "") ;;
+  --sans-fichiers) WITH_FILES=no ;;
+  *) error "Option inconnue : $1 (option : --sans-fichiers)" ;;
+esac
 
 require_root
 load_conf
@@ -47,5 +54,27 @@ tar czf "$archive" -C "$work" .
 chmod 600 "$archive"
 log "Sauvegarde : $archive ($(du -h "$archive" | cut -f1))"
 
-find "$BACKUP_DIR" -name 'digomis-*.tar.gz' -mtime +"$BACKUP_RETENTION_DAYS" -delete
+# -maxdepth 1 : ne jamais chercher dans la copie des fichiers de la famille.
+find "$BACKUP_DIR" -maxdepth 1 -name 'digomis-*.tar.gz' -mtime +"$BACKUP_RETENTION_DAYS" -delete
 log "Sauvegardes de plus de $BACKUP_RETENTION_DAYS jours supprimées"
+
+[[ "$WITH_FILES" == "yes" ]] || exit 0
+if [[ "$FILES_BACKUP" != "yes" ]]; then
+  warn "Fichiers du Cloud et de Family NON sauvegardés (FILES_BACKUP=$FILES_BACKUP dans digomis.conf)"
+  exit 0
+fi
+# Une seule copie à la fois : la première peut durer des heures. L'archive ci-dessus
+# n'attend pas, pour qu'une mise à jour ne parte jamais sans elle.
+exec 9>/run/lock/digomis-backup.lock
+flock -n 9 || error "Une copie des fichiers est déjà en cours"
+log "Copie des fichiers du Cloud et de Family dans $FILES_BACKUP_DIR…"
+# Priorité basse : les applis restent réactives pendant la copie.
+nice -n 19 ionice -c 3 node "$SCRIPT_DIR/backup-files.mjs" "$FILES_BACKUP_DIR" "$BACKUP_RETENTION_DAYS" \
+  "cloud=$CLOUD_STORAGE_DIR" "family=$INSTALL_DIR/Digomis_family/server/uploads" \
+  || error "Copie des fichiers incomplète : voir les lignes [!] ci-dessus"
+sync
+log "Fichiers du Cloud et de Family sauvegardés"
+if [[ "$(stat -c %d "$FILES_BACKUP_DIR")" == "$(stat -c %d "$CLOUD_STORAGE_DIR")" ]]; then
+  warn "La copie est sur le MÊME disque que le Cloud : elle protège d'une fausse manœuvre, pas d'une panne du disque."
+  warn "Pour un autre disque : FILES_BACKUP_DIR dans digomis.conf (docs/install-zorin.md)"
+fi

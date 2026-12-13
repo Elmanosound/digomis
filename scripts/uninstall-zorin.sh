@@ -34,6 +34,7 @@ if [[ -f "$CONF_FILE" ]]; then
 else
   CLOUD_STORAGE_DIR="$INSTALL_DIR/cloud-storage"
   BACKUP_DIR="$INSTALL_DIR/backups"
+  FILES_BACKUP_DIR="$BACKUP_DIR/fichiers"
 fi
 
 # Garde-fou : un chemin à effacer ne doit jamais être un dossier système ou une racine de médias.
@@ -152,9 +153,10 @@ fi
 # ── 5. Sauvegardes ───────────────────────────────────────────────────────────
 cd /
 if [[ "${KEEP_BACKUPS:-yes}" == "yes" ]] && [[ -d "$BACKUP_DIR" ]] && inside_install_dir "$BACKUP_DIR"; then
+  # Déplacement et non copie : avec les fichiers du Cloud, la place pourrait manquer.
   dest="$APP_HOME/digomis-backups"
-  mkdir -p "$dest"
-  cp -a "$BACKUP_DIR"/. "$dest"/
+  [[ ! -e "$dest" ]] || dest="$dest-$(date +%Y-%m-%d_%H-%M-%S)"
+  mv "$BACKUP_DIR" "$dest"
   chown -R "$APP_USER:$APP_USER" "$dest"
   log "Sauvegardes mises de côté dans $dest"
 elif [[ "${KEEP_BACKUPS:-yes}" == "no" ]] && [[ -d "$BACKUP_DIR" ]]; then
@@ -164,6 +166,11 @@ elif [[ "${KEEP_BACKUPS:-yes}" == "no" ]] && [[ -d "$BACKUP_DIR" ]]; then
   else
     warn "Refus d'effacer $BACKUP_DIR (dossier système) : à supprimer à la main"
   fi
+fi
+
+# Copie des fichiers rangée ailleurs que les archives : jamais effacée par ce script.
+if [[ -d "$FILES_BACKUP_DIR" ]] && ! inside_install_dir "$FILES_BACKUP_DIR"; then
+  warn "Copie des fichiers du Cloud laissée en place : $FILES_BACKUP_DIR (à effacer à la main si vous n'en voulez plus)"
 fi
 
 # ── 6. Fichiers ──────────────────────────────────────────────────────────────

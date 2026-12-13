@@ -17,7 +17,7 @@ Comptez **20 à 30 minutes**, surtout de l'attente pendant les builds.
 | `digomis-cloud` | Service systemd, port **4200** : fichiers personnels et partagés |
 | `digomis-family` | Service systemd, port **4400** : agenda, listes, messagerie, budget, repas |
 | PostgreSQL | Paquet Zorin/Ubuntu, utilisateur `digomis`, une base par appli |
-| Sauvegarde | Timer systemd quotidien à 03:00 (bases, clés, configuration) |
+| Sauvegarde | Timer systemd quotidien à 03:00 (bases, clés, configuration, fichiers du Cloud, justificatifs de Family) |
 | Application « Digomis » | AppImage + entrée dans le lanceur Zorin, icône dans la barre système |
 
 ## 1. Prérequis
@@ -74,8 +74,9 @@ Dans `digomis.conf`, tout a une valeur par défaut raisonnable. À regarder :
 - `DESKTOP_AUTOSTART=yes` pour lancer Digomis avec la session.
 - `BACKUP_DIR` : de préférence sur un autre disque que le système.
 - `CLOUD_STORAGE_DIR` : où ranger les fichiers du Cloud, idéalement sur le gros disque
-  (ex. `/mnt/media/Digomis Cloud`). Ce dossier n'est **pas** inclus dans la sauvegarde
-  quotidienne : copiez-le régulièrement sur un autre disque.
+  (ex. `/mnt/media/digomis-cloud` ; un chemin avec des espaces se met entre guillemets).
+- `FILES_BACKUP_DIR` : où copier chaque nuit les fichiers du Cloud, sur un **autre disque**
+  que le Cloud. Voir [Sauvegardes](#sauvegardes).
 
 Le mot de passe PostgreSQL est généré automatiquement.
 
@@ -108,7 +109,7 @@ systemctl status digomis-auth digomis-videoclub digomis-music digomis-cloud digo
 sudo journalctl -u digomis-videoclub -f            # logs en direct
 sudo systemctl restart digomis-videoclub           # redémarrer un service
 cd /opt/digomis && sudo bash scripts/update-zorin.sh   # mettre à jour
-sudo bash scripts/backup.sh                        # sauvegarde immédiate
+sudo bash scripts/backup.sh                        # sauvegarde immédiate, fichiers compris
 systemctl list-timers digomis-backup               # prochaine sauvegarde
 ```
 
@@ -124,7 +125,7 @@ sudo bash /opt/digomis/scripts/uninstall-zorin.sh --purge   # efface aussi compt
 
 Sans option, comptes, bases, fichiers du Cloud et sauvegardes sont conservés :
 relancer `install-zorin.sh` remet tout en place. Avec `--purge`, le script demande
-de taper `SUPPRIMER`, propose de garder les sauvegardes (copiées dans `~/digomis-backups`)
+de taper `SUPPRIMER`, propose de garder les sauvegardes (déplacées dans `~/digomis-backups`)
 puis efface tout. Les films et la musique de vos disques ne sont jamais touchés ;
 Node.js et PostgreSQL restent installés.
 
@@ -140,13 +141,67 @@ Node.js et PostgreSQL restent installés.
 | Boucle sur la page de connexion | Ouvrez portail et Videoclub avec la **même** adresse (toutes deux en `localhost`, ou toutes deux en IP) |
 | Un appareil n'accède pas au mini PC | Pare-feu : `sudo ufw allow 4000/tcp && sudo ufw allow 4100/tcp` |
 
-## Ce que la sauvegarde quotidienne ne contient pas
+## Sauvegardes
 
-Trop volumineux, à copier vous-même sur un autre disque : les fichiers du Cloud
-(`CLOUD_STORAGE_DIR`) et les justificatifs (et anciennes photos) de Family
-(`/opt/digomis/Digomis_family/server/uploads`).
+Chaque nuit à 03:00 (ou au démarrage suivant si le mini PC était éteint) :
+
+| Quoi | Où |
+|---|---|
+| Bases, clés, configuration | `BACKUP_DIR/digomis-<date>.tar.gz`, gardées `BACKUP_RETENTION_DAYS` jours |
+| Fichiers du Cloud (corbeille comprise), justificatifs de Family | `FILES_BACKUP_DIR`, vide = `BACKUP_DIR/fichiers` |
+
+La première copie des fichiers est longue ; ensuite, seuls les changements sont recopiés.
+Un fichier supprimé ou remplacé reste `BACKUP_RETENTION_DAYS` jours (14) dans la copie :
+
+```
+FILES_BACKUP_DIR/cloud/actuel/…           le Cloud tel qu'il était cette nuit
+FILES_BACKUP_DIR/cloud/anciens/<date>/…   fichiers supprimés ou remplacés ce jour-là
+FILES_BACKUP_DIR/family/…                 pareil pour les justificatifs
+FILES_BACKUP_DIR/LISEZ-MOI.txt            date et résultat du dernier passage
+```
+
+**Mettez cette copie sur un autre disque que le Cloud** : sur le même, elle protège d'une fausse
+manœuvre, pas d'une panne. Montez le second disque comme celui des films
+([étape 2](#2-monter-le-disque-des-films-recommandé)), par exemple sur `/mnt/sauvegarde`, de
+préférence en ext4, puis dans `digomis.conf` :
+
+```
+FILES_BACKUP_DIR=/mnt/sauvegarde/digomis
+```
+
+Essayez tout de suite, sans attendre la nuit :
+
+```bash
+sudo bash /opt/digomis/scripts/backup.sh
+```
+
+La copie s'arrête avec un message, sans rien abîmer, si le second disque est débranché, s'il n'y a
+pas assez de place (5 Go restent toujours libres) ou si le dossier du Cloud est introuvable. Les
+passages de la nuit se lisent avec `sudo journalctl -u digomis-backup -n 50`.
+
+Pour ne pas copier les fichiers : `FILES_BACKUP=no`. Les films et la musique ne sont jamais
+copiés, ils sont trop volumineux.
 
 ## Restaurer une sauvegarde
+
+### Quelques fichiers du Cloud
+
+Regardez d'abord dans la corbeille du Cloud. Sinon, cherchez le fichier dans la copie :
+
+```bash
+sudo find /opt/digomis/backups/fichiers/cloud -iname '*vacances*'     # ou votre FILES_BACKUP_DIR
+```
+
+puis copiez-le, par exemple dans l'espace « Partagé » du Cloud, où il apparaît aussitôt :
+
+```bash
+sudo cp '<chemin trouvé>' /opt/digomis/cloud-storage/shared/          # ou votre CLOUD_STORAGE_DIR
+sudo chown -R --reference=/opt/digomis/cloud-storage /opt/digomis/cloud-storage/shared
+```
+
+### Tout (disque en panne, nouveau mini PC)
+
+Installez Digomis normalement, puis remettez les bases, les clés et les fichiers :
 
 ```bash
 mkdir /tmp/restore && tar xzf /chemin/digomis-AAAA-MM-JJ_….tar.gz -C /tmp/restore
@@ -157,5 +212,9 @@ sudo -u postgres pg_restore --clean --if-exists -d digomis_music     /tmp/restor
 sudo -u postgres pg_restore --clean --if-exists -d digomis_cloud     /tmp/restore/digomis_cloud.dump
 sudo -u postgres pg_restore --clean --if-exists -d digomis_family    /tmp/restore/digomis_family.dump
 sudo cp -a /tmp/restore/auth-keys/. /opt/digomis/Digomis_auth/server/data/keys/
+# Fichiers : adaptez les chemins à FILES_BACKUP_DIR et CLOUD_STORAGE_DIR
+sudo cp -r --preserve=timestamps /opt/digomis/backups/fichiers/cloud/actuel/.  /opt/digomis/cloud-storage/
+sudo cp -r --preserve=timestamps /opt/digomis/backups/fichiers/family/actuel/. /opt/digomis/Digomis_family/server/uploads/
+sudo chown -R --reference=/opt/digomis/Digomis_auth /opt/digomis/cloud-storage /opt/digomis/Digomis_family/server/uploads /opt/digomis/Digomis_auth/server/data/keys
 sudo systemctl start digomis-auth digomis-videoclub digomis-music digomis-cloud digomis-family
 ```

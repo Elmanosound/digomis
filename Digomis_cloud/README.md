@@ -44,8 +44,9 @@ Voir [`.env.example`](.env.example). Sur le mini PC, `server/.env` est généré
 `scripts/install-zorin.sh` à partir de `digomis.conf` (`CLOUD_STORAGE_DIR`, `CLOUD_MAX_UPLOAD_MB`,
 `CLOUD_TRASH_DAYS`).
 
-> **Sauvegarde** : la sauvegarde quotidienne Digomis contient la base (corbeille, liens),
-> pas les fichiers eux-mêmes. Sauvegardez `CLOUD_STORAGE_DIR` sur un autre disque.
+> **Sauvegarde** : la sauvegarde quotidienne Digomis copie la base (corbeille, liens) et les
+> fichiers (corbeille comprise) dans `FILES_BACKUP_DIR`, à mettre sur un autre disque. Voir
+> [le guide d'installation](../docs/install-zorin.md#sauvegardes).
 
 ## Structure
 
