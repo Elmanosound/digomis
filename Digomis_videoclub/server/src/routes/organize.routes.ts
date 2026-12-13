@@ -2,11 +2,12 @@
 import { Router } from 'express';
 import path from 'path';
 import { z } from 'zod';
-import type { UnsortedFile } from '@digomis-videoclub/shared';
+import type { LibraryFile } from '@digomis-videoclub/shared';
 import { prisma } from '../config/db.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { sortTitle } from '../utils/parse.js';
-import { moveToMovies, moveToSeries, previewSeries } from '../services/organize.js';
+import { ignoreFiles, moveToMovies, moveToSeries, previewSeries } from '../services/organize.js';
+import { restoreFiles } from '../services/scanner.js';
 
 const router = Router();
 
@@ -22,16 +23,38 @@ const numberedRefs = z
   .refine(distinct, 'Fichier en double');
 
 // ── Fichiers non classés ─────────────────────────────────────
+const listed = { include: { library: true }, orderBy: { filePath: 'asc' } } as const;
+const toLibraryFile = (f: { id: string; filePath: string; fileSize: bigint; library: { name: string; path: string } }): LibraryFile => ({
+  id: f.id,
+  fileName: path.basename(f.filePath),
+  folder: path.relative(f.library.path, path.dirname(f.filePath)),
+  libraryName: f.library.name,
+  fileSize: f.fileSize.toString(),
+});
+
 router.get('/unsorted', async (_req, res) => {
-  const files = await prisma.unsortedFile.findMany({ include: { library: true }, orderBy: { filePath: 'asc' } });
-  const body: UnsortedFile[] = files.map((f) => ({
-    id: f.id,
-    fileName: path.basename(f.filePath),
-    folder: path.relative(f.library.path, path.dirname(f.filePath)),
-    libraryName: f.library.name,
-    fileSize: f.fileSize.toString(),
-  }));
-  res.json({ files: body });
+  res.json({ files: (await prisma.unsortedFile.findMany(listed)).map(toLibraryFile) });
+});
+
+// ── Retirer du catalogue, remettre (le disque n'est jamais touché) ─
+router.get('/ignored', async (_req, res) => {
+  res.json({ files: (await prisma.ignoredFile.findMany(listed)).map(toLibraryFile) });
+});
+
+const ids = z.array(z.string().uuid()).max(MAX_ITEMS);
+
+router.post('/ignored', async (req, res) => {
+  const { items, seriesIds } = z
+    .object({ items: z.array(ref).max(MAX_ITEMS).default([]), seriesIds: ids.default([]) })
+    .parse(req.body);
+  if (!items.length && !seriesIds.length) throw badRequest('Aucun élément choisi');
+  await ignoreFiles(items, seriesIds);
+  res.status(204).end();
+});
+
+router.post('/ignored/restore', async (req, res) => {
+  await restoreFiles(z.object({ ids: ids.min(1, 'Aucun fichier choisi') }).parse(req.body).ids);
+  res.status(204).end();
 });
 
 // ── Film ↔ série ─────────────────────────────────────────────

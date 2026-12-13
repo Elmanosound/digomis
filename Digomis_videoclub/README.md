@@ -54,6 +54,10 @@ et les scans le respectent tant que le fichier garde son nom et son emplacement.
   lisible sont listés depuis la page *Bibliothèques*.
 - Un épisode numéroté (`S01E04`) ajouté plus tard dans le dossier d'une série faite à la main la
   rejoint tout seul.
+- **Retirer** des films, séries, épisodes ou vidéos à classer : bouton *Retirer* de la sélection
+  ou de la fiche. Les fichiers restent sur le disque et les scans les ignorent ; on les remet
+  depuis *Bibliothèques* → *retirés*. Un nouveau fichier (nouvel épisode, fichier renommé ou
+  déplacé) est ajouté normalement.
 
 ## Formats lus
 

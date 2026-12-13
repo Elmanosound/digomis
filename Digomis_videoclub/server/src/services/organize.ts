@@ -227,6 +227,31 @@ export async function moveToMovies(refs: FileRef[]): Promise<string[]> {
 }
 
 /**
+ * Retire des fichiers du catalogue, sans toucher au disque. Ils sont notés dans
+ * IgnoredFile pour que les scans ne les remettent pas.
+ */
+export async function ignoreFiles(refs: FileRef[], seriesIds: string[]): Promise<void> {
+  await prisma.$transaction(
+    async (db) => {
+      const episodes = await db.episode.findMany({ where: { seriesId: { in: seriesIds } }, select: { id: true } });
+      const all = new Map(refs.map((r) => [r.id, r]));
+      for (const e of episodes) all.set(e.id, { kind: 'episode', id: e.id });
+      const files = await loadFiles(db, [...all.values()]);
+      await db.ignoredFile.createMany({
+        data: files.map((f) => ({ libraryId: f.libraryId, filePath: f.filePath, fileSize: f.fileSize })),
+        skipDuplicates: true,
+      });
+      const where = { id: { in: files.map((f) => f.id) } };
+      await db.movie.deleteMany({ where });
+      await db.episode.deleteMany({ where });
+      await db.unsortedFile.deleteMany({ where });
+      await removeEmptySeries(db, files);
+    },
+    { timeout: 60_000 },
+  );
+}
+
+/**
  * Supprime une bibliothèque de l'index. Ses séries qui contiennent aussi des
  * fichiers d'une autre bibliothèque passent à celle-ci, au lieu de les entraîner.
  */

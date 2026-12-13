@@ -11,6 +11,7 @@ import { SearchPage } from './pages/SearchPage';
 import { LibrariesPage } from './pages/LibrariesPage';
 import { CollectionPage, CollectionsPage } from './pages/CollectionPages';
 import { UnsortedPage } from './pages/UnsortedPage';
+import { IgnoredPage } from './pages/IgnoredPage';
 
 function AdminOnly({ children }: { children: ReactNode }) {
   const { isAdmin } = useSession();
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="search" element={<SearchPage />} />
             <Route path="admin/libraries" element={<AdminOnly><LibrariesPage /></AdminOnly>} />
             <Route path="admin/unsorted" element={<AdminOnly><UnsortedPage /></AdminOnly>} />
+            <Route path="admin/ignored" element={<AdminOnly><IgnoredPage /></AdminOnly>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

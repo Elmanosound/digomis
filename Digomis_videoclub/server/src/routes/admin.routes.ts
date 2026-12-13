@@ -27,7 +27,7 @@ async function assertDirectory(p: string) {
 router.get('/libraries', async (_req, res) => {
   const libs = await prisma.library.findMany({
     orderBy: { createdAt: 'asc' },
-    include: { _count: { select: { movies: true, series: true, unsorted: true } } },
+    include: { _count: { select: { movies: true, series: true, unsorted: true, ignored: true } } },
   });
   const unmatched = await Promise.all(
     libs.map(async (l) => {
@@ -46,6 +46,7 @@ router.get('/libraries', async (_req, res) => {
     seriesCount: l._count.series,
     unmatchedCount: unmatched[i],
     unsortedCount: l._count.unsorted,
+    ignoredCount: l._count.ignored,
   }));
   res.json({ libraries: body });
 });

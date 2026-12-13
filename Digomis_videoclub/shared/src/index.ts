@@ -34,6 +34,8 @@ export interface Library {
   unmatchedCount: number;
   /** Vidéos à classer à la main (bibliothèques de séries). */
   unsortedCount: number;
+  /** Fichiers retirés à la main, ignorés par les scans. */
+  ignoredCount: number;
 }
 
 export interface Progress {
@@ -152,7 +154,8 @@ export interface FileRef {
   id: string;
 }
 
-export interface UnsortedFile {
+/** Fichier hors catalogue : à classer, ou retiré. */
+export interface LibraryFile {
   id: string;
   fileName: string;
   /** Dossier, relatif à la bibliothèque. */

@@ -107,6 +107,7 @@ export function LibrariesPage() {
                     (lib.seriesCount > 0 || lib.type === 'series') && `${lib.seriesCount} série${lib.seriesCount > 1 ? 's' : ''}`,
                   ].filter(Boolean).join(' · ')}
                   {lib.unsortedCount > 0 && <> · <Link to="/admin/unsorted" className="text-amber-400 underline">{lib.unsortedCount} à classer</Link></>}
+                  {lib.ignoredCount > 0 && <> · <Link to="/admin/ignored" className="underline">{lib.ignoredCount} retiré{lib.ignoredCount > 1 ? 's' : ''}</Link></>}
                   {lib.unmatchedCount > 0 && <span className="text-amber-400"> · {lib.unmatchedCount} à identifier</span>}
                   {' · '}{lib.lastScanAt ? `scanné le ${formatDate(lib.lastScanAt)}` : 'jamais scanné'}
                 </p>

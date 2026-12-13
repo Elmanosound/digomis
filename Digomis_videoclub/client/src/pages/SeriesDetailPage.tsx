@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, CheckCheck, Film, ListChecks, ListOrdered, Pencil, Play, Star, Tv, Wand2 } from 'lucide-react';
+import { Check, CheckCheck, Film, ListChecks, ListOrdered, Pencil, Play, Star, Trash2, Tv, Wand2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { FileRef, SeriesDetail } from '@digomis-videoclub/shared';
 import { useApi } from '../lib/hooks';
@@ -9,6 +9,8 @@ import { api, imageUrl } from '../lib/api';
 import { episodeCode, formatRuntime, percent, seasonLabel } from '../lib/format';
 import { Backdrop } from '../components/Backdrop';
 import { MatchModal } from '../components/MatchModal';
+import { toggleAll } from '../components/FolderChecklist';
+import { RemoveDialog } from '../components/RemoveDialog';
 import { SelectionBar } from '../components/SelectionBar';
 import { SeriesDialog } from '../components/SeriesDialog';
 import { RenameDialog } from '../components/RenameDialog';
@@ -24,7 +26,7 @@ export function SeriesDetailPage() {
   const navigate = useNavigate();
   // Organiser (admins) : choisir des épisodes pour les renuméroter, les déplacer ou en faire des films.
   const [selected, setSelected] = useState<Set<string> | null>(null);
-  const [dialog, setDialog] = useState<'series' | 'rename' | null>(null);
+  const [dialog, setDialog] = useState<'series' | 'rename' | 'remove' | 'removeAll' | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const refs = useMemo<FileRef[]>(() => [...(selected ?? [])].map((eid) => ({ kind: 'episode', id: eid })), [selected]);
@@ -50,16 +52,7 @@ export function SeriesDetailPage() {
     reload();
   }
 
-  const toggle = (ids: string[]) =>
-    setSelected((sel) => {
-      const next = new Set(sel);
-      const all = ids.every((x) => next.has(x));
-      for (const x of ids) {
-        if (all) next.delete(x);
-        else next.add(x);
-      }
-      return next;
-    });
+  const toggle = (ids: string[]) => setSelected((sel) => toggleAll(sel ?? new Set(), ids));
 
   async function toMovies() {
     setBusy(true);
@@ -118,6 +111,7 @@ export function SeriesDetailPage() {
               <div className="-mx-3 mt-2 flex flex-wrap gap-x-1 text-sm">
                 <button className="btn-ghost" onClick={() => setDialog('rename')}><Pencil size={16} /> Renommer</button>
                 <button className="btn-ghost" onClick={() => setSelected((x) => (x ? null : new Set()))}><ListChecks size={16} /> Organiser les épisodes</button>
+                <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => setDialog('removeAll')}><Trash2 size={16} /> Retirer</button>
               </div>
             )}
           </div>
@@ -193,7 +187,7 @@ export function SeriesDetailPage() {
           </ul>
         </div>
         {selected && (
-          <SelectionBar count={refs.length} onCancel={() => setSelected(null)}>
+          <SelectionBar count={refs.length} onCancel={() => setSelected(null)} onRemove={() => setDialog('remove')}>
             <button className="btn-secondary" disabled={!refs.length || busy} onClick={toMovies}><Film size={16} /> En films</button>
             <button className="btn-primary" disabled={!refs.length || busy} onClick={() => setDialog('series')}><ListOrdered size={16} /> Déplacer</button>
           </SelectionBar>
@@ -203,6 +197,20 @@ export function SeriesDetailPage() {
       {dialog === 'rename' && (
         <RenameDialog url={`/admin/series/${s.id}`} title={s.title} year={s.year}
           onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
+      )}
+      {dialog === 'removeAll' && (
+        <RemoveDialog title={`Retirer « ${s.title} », avec tous les épisodes ?`} seriesIds={[s.id]} onClose={() => setDialog(null)}
+          onDone={() => navigate('/series', { replace: true })} />
+      )}
+      {dialog === 'remove' && (
+        <RemoveDialog title={`Retirer ${refs.length} épisode${refs.length > 1 ? 's' : ''} de « ${s.title} » ?`} files={refs} onClose={() => setDialog(null)}
+          onDone={() => {
+            // Plus aucun épisode : la série n'existe plus.
+            if (refs.length === s.episodeCount) return navigate('/series', { replace: true });
+            setDialog(null);
+            setSelected(null);
+            reload();
+          }} />
       )}
       {dialog === 'series' && (
         <SeriesDialog files={refs} series={{ id: s.id, title: s.title }} onClose={() => setDialog(null)}

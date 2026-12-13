@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, Eye, EyeOff, Layers, Pencil, Play, RotateCcw, Star, Subtitles, Tv, Wand2 } from 'lucide-react';
+import { Check, Eye, EyeOff, Layers, Pencil, Play, RotateCcw, Star, Subtitles, Trash2, Tv, Wand2 } from 'lucide-react';
 import type { FileRef, MovieDetail } from '@digomis-videoclub/shared';
 import { useApi } from '../lib/hooks';
 import { useSession } from '../lib/auth';
@@ -8,6 +8,7 @@ import { api, imageUrl } from '../lib/api';
 import { formatBytes, formatDate, formatRemaining, formatRuntime, percent } from '../lib/format';
 import { Backdrop } from '../components/Backdrop';
 import { MatchModal } from '../components/MatchModal';
+import { RemoveDialog } from '../components/RemoveDialog';
 import { SeriesDialog } from '../components/SeriesDialog';
 import { CollectionDialog } from '../components/CollectionDialog';
 import { RenameDialog } from '../components/RenameDialog';
@@ -20,7 +21,7 @@ export function MovieDetailPage() {
   const { isAdmin, config } = useSession();
   const [matching, setMatching] = useState(false);
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<'series' | 'collection' | 'rename' | null>(null);
+  const [dialog, setDialog] = useState<'series' | 'collection' | 'rename' | 'remove' | null>(null);
   const refs = useMemo<FileRef[]>(() => (id ? [{ kind: 'movie', id }] : []), [id]);
 
   if (loading && !m) return <Page><Spinner /></Page>;
@@ -93,6 +94,7 @@ export function MovieDetailPage() {
                 <button className="btn-ghost" onClick={() => setDialog('rename')}><Pencil size={16} /> Renommer</button>
                 <button className="btn-ghost" onClick={() => setDialog('series')}><Tv size={16} /> Ranger dans une série</button>
                 <button className="btn-ghost" onClick={() => setDialog('collection')}><Layers size={16} /> Ajouter à une collection</button>
+                <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => setDialog('remove')}><Trash2 size={16} /> Retirer</button>
               </div>
             )}
 
@@ -123,6 +125,9 @@ export function MovieDetailPage() {
       {dialog === 'rename' && (
         <RenameDialog url={`/admin/movies/${m.id}`} title={m.title} year={m.year}
           onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
+      )}
+      {dialog === 'remove' && (
+        <RemoveDialog title={`Retirer « ${m.title} » ?`} files={refs} onClose={() => setDialog(null)} onDone={() => navigate('/movies', { replace: true })} />
       )}
       {dialog === 'series' && (
         <SeriesDialog files={refs} onClose={() => setDialog(null)} onDone={(sid) => navigate(`/series/${sid}`, { replace: true })} />

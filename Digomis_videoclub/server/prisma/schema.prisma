@@ -26,6 +26,7 @@ model Library {
   series     Series[]
   episodes   Episode[]
   unsorted   UnsortedFile[]
+  ignored    IgnoredFile[]
 }
 
 model Movie {
@@ -121,6 +122,19 @@ model UnsortedFile {
   filePath  String   @unique
   fileSize  BigInt
   addedAt   DateTime @default(now())
+
+  @@index([libraryId])
+}
+
+// Fichier retiré du Videoclub à la main : il reste sur le disque, mais les scans
+// ne le remettent pas au catalogue.
+model IgnoredFile {
+  id        String   @id @default(uuid())
+  libraryId String
+  library   Library  @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  filePath  String   @unique
+  fileSize  BigInt
+  ignoredAt DateTime @default(now())
 
   @@index([libraryId])
 }
