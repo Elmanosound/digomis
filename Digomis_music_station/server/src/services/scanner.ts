@@ -15,13 +15,21 @@ import {
   parseTrackFileName,
   sortKey,
 } from '../utils/text.js';
+import { isGone, walk, type FoundFile } from '../utils/walk.js';
 import { removeCover, saveCover } from './covers.js';
+import { ScanQueue, ScanStopped } from './scan-queue.js';
 import type { Library } from '../generated/prisma/client.js';
 
 export const AUDIO_EXTENSIONS = new Set(['.mp3', '.flac', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wav', '.wma', '.aiff', '.alac']);
 
 const status: ScanStatus = {
   running: false,
+  phase: 'idle',
+  folders: 0,
+  found: 0,
+  currentPath: null,
+  waiting: 0,
+  stopping: false,
   libraryName: null,
   processed: 0,
   total: 0,
@@ -32,34 +40,35 @@ const status: ScanStatus = {
   startedAt: null,
   finishedAt: null,
 };
-export const getScanStatus = (): ScanStatus => ({ ...status, errors: [...status.errors] });
+export const getScanStatus = (): ScanStatus => ({
+  ...status,
+  errors: [...status.errors],
+  waiting: queue.waiting,
+  stopping: queue.isStopping,
+});
 
-const SKIP_DIRS = /^(\.|@eaDir$|#recycle$|\$RECYCLE\.BIN$|System Volume Information$|lost\+found$)/i;
-
-interface FoundFile {
-  path: string;
-  size: bigint;
-  mtime: Date;
+const MAX_ERRORS = 300;
+/** Visible dans l'appli (page Bibliothèques) ET dans le journal du service. */
+function addError(message: string) {
+  logger.warn(message);
+  if (status.errors.length < MAX_ERRORS) status.errors.push(message);
 }
 
-async function walk(dir: string, out: FoundFile[] = []): Promise<FoundFile[]> {
-  let entries;
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true });
-  } catch (err) {
-    status.errors.push(`Lecture impossible : ${dir} (${(err as NodeJS.ErrnoException).code})`);
-    return out;
-  }
-  for (const entry of entries) {
-    if (SKIP_DIRS.test(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) await walk(full, out);
-    else if (entry.isFile() && AUDIO_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
-      const st = await fs.stat(full).catch(() => null);
-      if (st) out.push({ path: full, size: BigInt(st.size), mtime: st.mtime });
-    }
-  }
-  return out;
+/** Cherche les fichiers d'une bibliothèque en tenant le statut à jour. */
+async function findFiles(lib: Library, accept: (name: string) => boolean) {
+  Object.assign(status, { phase: 'search', folders: 0, found: 0, processed: 0, total: 0 });
+  const result = await walk(lib.path, {
+    accept,
+    onFolder: (dir, found) => {
+      queue.check(lib.id);
+      Object.assign(status, { currentPath: dir, folders: status.folders + 1, found });
+    },
+  });
+  queue.check(lib.id);
+  for (const u of result.unreadable) addError(`Lecture impossible : ${u.path} (${u.reason})`);
+  logger.info({ library: lib.name, folders: status.folders, files: result.files.length }, 'Recherche des fichiers terminée');
+  Object.assign(status, { phase: 'files', currentPath: null, total: result.files.length });
+  return result;
 }
 
 // Caches pour éviter des milliers de requêtes identiques pendant un scan.
@@ -108,7 +117,7 @@ async function indexFile(lib: Library, file: FoundFile, existingId: string | nul
   try {
     meta = await parseFile(file.path, { duration: false, skipCovers: false });
   } catch (err) {
-    status.errors.push(`Tags illisibles : ${path.relative(lib.path, file.path)} (${(err as Error).message})`);
+    addError(`Tags illisibles : ${path.relative(lib.path, file.path)} (${(err as Error).message})`);
   }
   const t = describeTrack(file.path, meta);
 
@@ -172,27 +181,39 @@ async function scanOne(lib: Library) {
   try {
     await fs.access(lib.path);
   } catch {
-    status.errors.push(`Dossier inaccessible : ${lib.path} (disque débranché ?)`);
+    addError(`Dossier inaccessible : ${lib.path} (disque débranché ?)`);
     return; // on ne supprime rien : souvent temporaire
   }
 
-  const files = await walk(lib.path);
+  const { files, unreadable } = await findFiles(lib, (name) => AUDIO_EXTENSIONS.has(path.extname(name).toLowerCase()));
   const existing = await prisma.track.findMany({
     where: { libraryId: lib.id },
     select: { id: true, filePath: true, fileSize: true, fileMtime: true },
   });
   const known = new Map(existing.map((t) => [t.filePath, t]));
-  status.total = files.length;
 
+  let failuresInARow = 0;
   for (const file of files) {
+    queue.check(lib.id);
     const current = known.get(file.path);
     const unchanged = current && current.fileSize === file.size && current.fileMtime.getTime() === file.mtime.getTime();
-    if (!unchanged) await indexFile(lib, file, current?.id ?? null);
+    if (!unchanged) {
+      // Un morceau qui pose problème ne doit pas arrêter tout le scan…
+      try {
+        await indexFile(lib, file, current?.id ?? null);
+        failuresInARow = 0;
+      } catch (err) {
+        queue.check(lib.id);
+        addError(`Morceau ignoré : ${path.relative(lib.path, file.path)} (${(err as Error).message.trim().split('\n').pop()})`);
+        // … sauf si tout échoue : c'est la base de données ou le disque, inutile d'insister.
+        if (++failuresInARow >= 20) throw err;
+      }
+    }
     status.processed++;
   }
 
   const onDisk = new Set(files.map((f) => f.path));
-  const gone = existing.filter((t) => !onDisk.has(t.filePath)).map((t) => t.id);
+  const gone = existing.filter((t) => isGone(t.filePath, onDisk, unreadable)).map((t) => t.id);
   if (gone.length) {
     await prisma.track.deleteMany({ where: { id: { in: gone } } });
     status.removed += gone.length;
@@ -201,27 +222,55 @@ async function scanOne(lib: Library) {
   await prisma.library.update({ where: { id: lib.id }, data: { lastScanAt: new Date() } });
 }
 
-/** Lance le scan en arrière-plan ; false si un scan est déjà en cours. */
-export function startScan(opts: { libraryId?: string } = {}): boolean {
-  if (status.running) return false;
-  Object.assign(status, {
-    running: true, added: 0, updated: 0, removed: 0, errors: [], startedAt: new Date().toISOString(), finishedAt: null,
-  });
+interface ScanJob {
+  libraryId?: string;
+  /** Seulement retirer les albums et artistes sans morceau (après une suppression). */
+  cleanupOnly?: boolean;
+}
+
+async function runJob(job: ScanJob) {
   artistCache.clear();
   albumCache.clear();
-
-  (async () => {
-    try {
-      const libs = await prisma.library.findMany({ where: opts.libraryId ? { id: opts.libraryId } : {} });
-      for (const lib of libs) await scanOne(lib);
-      if (!opts.libraryId) await cleanupOrphans();
-    } catch (err) {
-      logger.error({ err }, 'Scan interrompu');
-      status.errors.push(`Scan interrompu : ${(err as Error).message}`);
-    } finally {
-      Object.assign(status, { running: false, libraryName: null, finishedAt: new Date().toISOString() });
-      logger.info({ added: status.added, updated: status.updated, removed: status.removed }, 'Scan terminé');
+  try {
+    if (!job.cleanupOnly) {
+      const libs = await prisma.library.findMany({ where: job.libraryId ? { id: job.libraryId } : {} });
+      for (const lib of libs) {
+        try {
+          await scanOne(lib);
+        } catch (err) {
+          if (!(err instanceof ScanStopped)) throw err;
+          logger.info({ library: lib.name }, 'Scan arrêté à la demande');
+          if (queue.isStopping) break;
+        }
+      }
     }
-  })();
-  return true;
+    if (!job.libraryId) await cleanupOrphans();
+  } catch (err) {
+    logger.error({ err }, 'Scan interrompu');
+    addError(`Scan interrompu : ${(err as Error).message}`);
+  }
 }
+
+// Trace régulière dans le journal : un scan long ou bloqué s'y repère tout de suite.
+let progressTimer: ReturnType<typeof setInterval> | undefined;
+
+const queue: ScanQueue<ScanJob> = new ScanQueue<ScanJob>(runJob, {
+  onStart: () => {
+    Object.assign(status, { running: true, added: 0, updated: 0, removed: 0, errors: [], startedAt: new Date().toISOString(), finishedAt: null });
+    progressTimer = setInterval(() => {
+      const { libraryName, phase, folders, found, currentPath, processed, total } = status;
+      logger.info({ library: libraryName, phase, folders, found, currentPath, processed, total }, 'Scan en cours');
+    }, 30_000);
+  },
+  onEnd: () => {
+    clearInterval(progressTimer);
+    Object.assign(status, { running: false, phase: 'idle', libraryName: null, currentPath: null, finishedAt: new Date().toISOString() });
+    logger.info({ added: status.added, updated: status.updated, removed: status.removed, errors: status.errors.length }, 'Scan terminé');
+  },
+});
+
+/** Lance un scan en arrière-plan, ou le met en attente ; false s'il est déjà en cours ou prévu. */
+export const startScan = (job: ScanJob = {}): boolean => queue.add(job);
+export const stopScan = (): void => queue.stop();
+/** À appeler quand une bibliothèque est supprimée : arrête son scan s'il tourne. */
+export const forgetLibrary = (libraryId: string): void => queue.removeLibrary(libraryId);

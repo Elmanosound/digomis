@@ -8,17 +8,19 @@ import { prisma } from '../config/db.js';
 import { tmdbEnabled } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { isVideoFile, parseEpisode, parseMovie, parseTitle, sortTitle } from '../utils/parse.js';
+import { isGone, walk, type FoundFile, type WalkResult } from '../utils/walk.js';
+import { ScanQueue, ScanStopped } from './scan-queue.js';
 import { matchMovie, matchSeries, refreshEpisodes } from './metadata.js';
 import type { Library } from '../generated/prisma/client.js';
-
-interface FoundFile {
-  path: string;
-  size: bigint;
-}
 
 const status: ScanStatus = {
   running: false,
   phase: 'idle',
+  folders: 0,
+  found: 0,
+  currentPath: null,
+  waiting: 0,
+  stopping: false,
   libraryId: null,
   libraryName: null,
   processed: 0,
@@ -30,42 +32,50 @@ const status: ScanStatus = {
   finishedAt: null,
 };
 
-export const getScanStatus = (): ScanStatus => ({ ...status, errors: [...status.errors] });
+export const getScanStatus = (): ScanStatus => ({
+  ...status,
+  errors: [...status.errors],
+  waiting: queue.waiting,
+  stopping: queue.isStopping,
+});
 
-const SKIP_DIRS = /^(\.|@eaDir$|#recycle$|\$RECYCLE\.BIN$|System Volume Information$|lost\+found$)/i;
 const SAMPLE = /(^|[\s._-])sample([\s._-]|$)/i;
+/** Les « samples » de quelques Mo n'ont rien à faire dans la médiathèque. */
+const isSample = (f: FoundFile) =>
+  SAMPLE.test(path.basename(f.path, path.extname(f.path))) && f.size < 300n * 1024n * 1024n;
 
-async function walk(dir: string, out: FoundFile[] = []): Promise<FoundFile[]> {
-  let entries;
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true });
-  } catch (err) {
-    status.errors.push(`Lecture impossible : ${dir} (${(err as NodeJS.ErrnoException).code})`);
-    return out;
-  }
-  for (const entry of entries) {
-    if (SKIP_DIRS.test(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      await walk(full, out);
-    } else if (entry.isFile() && isVideoFile(entry.name)) {
-      const stat = await fs.stat(full).catch(() => null);
-      if (!stat) continue;
-      // Les « samples » de quelques Mo n'ont rien à faire dans la médiathèque.
-      if (SAMPLE.test(path.basename(entry.name, path.extname(entry.name))) && stat.size < 300 * 1024 * 1024) continue;
-      out.push({ path: full, size: BigInt(stat.size) });
-    }
-  }
-  return out;
+const MAX_ERRORS = 300;
+/** Visible dans l'appli (page Bibliothèques) ET dans le journal du service. */
+function addError(message: string) {
+  logger.warn(message);
+  if (status.errors.length < MAX_ERRORS) status.errors.push(message);
 }
 
-async function scanMovies(lib: Library, files: FoundFile[]) {
+/** Cherche les fichiers d'une bibliothèque en tenant le statut à jour. */
+async function findFiles(lib: Library, accept: (name: string) => boolean) {
+  Object.assign(status, { phase: 'search', folders: 0, found: 0, processed: 0, total: 0 });
+  const result = await walk(lib.path, {
+    accept,
+    onFolder: (dir, found) => {
+      queue.check(lib.id);
+      Object.assign(status, { currentPath: dir, folders: status.folders + 1, found });
+    },
+  });
+  queue.check(lib.id);
+  for (const u of result.unreadable) addError(`Lecture impossible : ${u.path} (${u.reason})`);
+  logger.info({ library: lib.name, folders: status.folders, files: result.files.length }, 'Recherche des fichiers terminée');
+  Object.assign(status, { phase: 'files', currentPath: null, total: result.files.length });
+  return result;
+}
+
+async function scanMovies(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
   const existing = await prisma.movie.findMany({ where: { libraryId: lib.id }, select: { id: true, filePath: true, fileSize: true } });
   const known = new Map(existing.map((m) => [m.filePath, m]));
   const onDisk = new Set(files.map((f) => f.path));
 
   status.total = files.length;
   for (const file of files) {
+    queue.check(lib.id);
     status.processed++;
     const current = known.get(file.path);
     if (current) {
@@ -81,14 +91,14 @@ async function scanMovies(lib: Library, files: FoundFile[]) {
     status.added++;
   }
 
-  const gone = existing.filter((m) => !onDisk.has(m.filePath)).map((m) => m.id);
+  const gone = existing.filter((m) => isGone(m.filePath, onDisk, unreadable)).map((m) => m.id);
   if (gone.length) {
     await prisma.movie.deleteMany({ where: { id: { in: gone } } });
     status.removed += gone.length;
   }
 }
 
-async function scanSeries(lib: Library, files: FoundFile[]) {
+async function scanSeries(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
   const existing = await prisma.episode.findMany({
     where: { series: { libraryId: lib.id } },
     select: { id: true, filePath: true, fileSize: true },
@@ -99,6 +109,7 @@ async function scanSeries(lib: Library, files: FoundFile[]) {
 
   status.total = files.length;
   for (const file of files) {
+    queue.check(lib.id);
     status.processed++;
     const current = known.get(file.path);
     if (current) {
@@ -110,7 +121,7 @@ async function scanSeries(lib: Library, files: FoundFile[]) {
 
     const ep = parseEpisode(file.path);
     if (!ep) {
-      status.errors.push(`Saison/épisode introuvable dans le nom : ${path.relative(lib.path, file.path)}`);
+      addError(`Saison/épisode introuvable dans le nom : ${path.relative(lib.path, file.path)}`);
       continue;
     }
 
@@ -119,7 +130,7 @@ async function scanSeries(lib: Library, files: FoundFile[]) {
     const parts = path.relative(lib.path, file.path).split(path.sep);
     const folderKey = parts.length > 1 ? parts[0] : ep.showName ? `~${ep.showName}` : null;
     if (!folderKey) {
-      status.errors.push(`Série inconnue pour : ${parts.join('/')}`);
+      addError(`Série inconnue pour : ${parts.join('/')}`);
       continue;
     }
 
@@ -147,7 +158,7 @@ async function scanSeries(lib: Library, files: FoundFile[]) {
     status.added++;
   }
 
-  const gone = existing.filter((e) => !onDisk.has(e.filePath)).map((e) => e.id);
+  const gone = existing.filter((e) => isGone(e.filePath, onDisk, unreadable)).map((e) => e.id);
   if (gone.length) {
     await prisma.episode.deleteMany({ where: { id: { in: gone } } });
     status.removed += gone.length;
@@ -169,6 +180,7 @@ async function fetchMetadata(lib: Library, retryUnmatched: boolean) {
     const movies = await prisma.movie.findMany({ where: { libraryId: lib.id, ...pending }, select: { id: true } });
     status.total = movies.length;
     for (const m of movies) {
+      queue.check(lib.id);
       await matchMovie(m.id);
       status.processed++;
     }
@@ -176,6 +188,7 @@ async function fetchMetadata(lib: Library, retryUnmatched: boolean) {
     const series = await prisma.series.findMany({ where: { libraryId: lib.id, ...pending }, select: { id: true, tmdbId: true } });
     status.total = series.length;
     for (const s of series) {
+      queue.check(lib.id);
       await matchSeries(s.id);
       status.processed++;
     }
@@ -189,62 +202,77 @@ async function fillNewEpisodes(lib: Library) {
     where: { libraryId: lib.id, matched: true, tmdbId: { not: null }, episodes: { some: { title: null } } },
     select: { id: true, tmdbId: true },
   });
-  for (const s of series) await refreshEpisodes(s.id, s.tmdbId!);
+  for (const s of series) {
+    queue.check(lib.id);
+    await refreshEpisodes(s.id, s.tmdbId!);
+  }
 }
 
 async function scanOne(lib: Library, retryUnmatched: boolean) {
-  Object.assign(status, { phase: 'files', libraryId: lib.id, libraryName: lib.name, processed: 0, total: 0 });
+  Object.assign(status, { phase: 'search', libraryId: lib.id, libraryName: lib.name, processed: 0, total: 0 });
   logger.info({ library: lib.name, path: lib.path }, 'Scan de la bibliothèque');
 
   try {
     await fs.access(lib.path);
   } catch {
-    status.errors.push(`Dossier inaccessible : ${lib.path} (disque débranché ?)`);
+    addError(`Dossier inaccessible : ${lib.path} (disque débranché ?)`);
     // On ne supprime rien si le dossier a disparu : c'est souvent temporaire.
     return;
   }
 
-  const files = await walk(lib.path);
-  if (lib.type === 'movies') await scanMovies(lib, files);
-  else await scanSeries(lib, files);
+  const { files: found, unreadable } = await findFiles(lib, isVideoFile);
+  const files = found.filter((f) => !isSample(f));
+  if (lib.type === 'movies') await scanMovies(lib, files, unreadable);
+  else await scanSeries(lib, files, unreadable);
 
   await fetchMetadata(lib, retryUnmatched);
   await fillNewEpisodes(lib);
   await prisma.library.update({ where: { id: lib.id }, data: { lastScanAt: new Date() } });
 }
 
-/**
- * Lance le scan (une ou toutes les bibliothèques) en arrière-plan.
- * Renvoie false si un scan est déjà en cours.
- */
-export function startScan(opts: { libraryId?: string; retryUnmatched?: boolean } = {}): boolean {
-  if (status.running) return false;
-  Object.assign(status, {
-    running: true,
-    added: 0,
-    removed: 0,
-    errors: [],
-    startedAt: new Date().toISOString(),
-    finishedAt: null,
-  });
-
-  (async () => {
-    try {
-      const libs = await prisma.library.findMany({ where: opts.libraryId ? { id: opts.libraryId } : {} });
-      for (const lib of libs) await scanOne(lib, opts.retryUnmatched ?? false);
-    } catch (err) {
-      logger.error({ err }, 'Scan interrompu');
-      status.errors.push(`Scan interrompu : ${(err as Error).message}`);
-    } finally {
-      Object.assign(status, {
-        running: false,
-        phase: 'idle',
-        libraryId: null,
-        libraryName: null,
-        finishedAt: new Date().toISOString(),
-      });
-      logger.info({ added: status.added, removed: status.removed, errors: status.errors.length }, 'Scan terminé');
-    }
-  })();
-  return true;
+interface ScanJob {
+  libraryId?: string;
+  retryUnmatched?: boolean;
 }
+
+async function runJob(job: ScanJob) {
+  try {
+    const libs = await prisma.library.findMany({ where: job.libraryId ? { id: job.libraryId } : {} });
+    for (const lib of libs) {
+      try {
+        await scanOne(lib, job.retryUnmatched ?? false);
+      } catch (err) {
+        if (!(err instanceof ScanStopped)) throw err;
+        logger.info({ library: lib.name }, 'Scan arrêté à la demande');
+        if (queue.isStopping) break;
+      }
+    }
+  } catch (err) {
+    logger.error({ err }, 'Scan interrompu');
+    addError(`Scan interrompu : ${(err as Error).message}`);
+  }
+}
+
+// Trace régulière dans le journal : un scan long ou bloqué s'y repère tout de suite.
+let progressTimer: ReturnType<typeof setInterval> | undefined;
+
+const queue: ScanQueue<ScanJob> = new ScanQueue<ScanJob>(runJob, {
+  onStart: () => {
+    Object.assign(status, { running: true, added: 0, removed: 0, errors: [], startedAt: new Date().toISOString(), finishedAt: null });
+    progressTimer = setInterval(() => {
+      const { libraryName, phase, folders, found, currentPath, processed, total } = status;
+      logger.info({ library: libraryName, phase, folders, found, currentPath, processed, total }, 'Scan en cours');
+    }, 30_000);
+  },
+  onEnd: () => {
+    clearInterval(progressTimer);
+    Object.assign(status, { running: false, phase: 'idle', libraryId: null, libraryName: null, currentPath: null, finishedAt: new Date().toISOString() });
+    logger.info({ added: status.added, removed: status.removed, errors: status.errors.length }, 'Scan terminé');
+  },
+});
+
+/** Lance un scan en arrière-plan, ou le met en attente ; false s'il est déjà en cours ou prévu. */
+export const startScan = (job: ScanJob = {}): boolean => queue.add(job);
+export const stopScan = (): void => queue.stop();
+/** À appeler quand une bibliothèque est supprimée : arrête son scan s'il tourne. */
+export const forgetLibrary = (libraryId: string): void => queue.removeLibrary(libraryId);

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { cleanGenre, cleanTag, fixMojibake, parseTrackFileName, sortKey } from './text.js';
 
+describe('cleanTag', () => {
+  it('retire les caractères nuls', () => {
+    expect(cleanTag('Post Malone\0\0')).toBe('Post Malone');
+    expect(cleanTag('\0')).toBeNull();
+  });
+});
+
 describe('sortKey', () => {
   it('ignore articles et accents', () => {
     expect(sortKey('The Beatles')).toBe('beatles');

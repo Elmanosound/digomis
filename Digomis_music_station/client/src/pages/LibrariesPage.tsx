@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { FolderOpen, FolderPlus, Music, RefreshCw, Trash2, X } from 'lucide-react';
+import { FolderOpen, FolderPlus, Music, RefreshCw, Square, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 import type { Library, ScanStatus } from '@digomis-music/shared';
 import { api, get } from '../lib/api';
@@ -42,6 +42,10 @@ export function LibrariesPage() {
     }
   }
 
+  async function stop() {
+    setStatus(await api<ScanStatus>('POST', '/admin/scan/stop'));
+  }
+
   async function remove(lib: Library) {
     if (!confirm(`Retirer « ${lib.name} » de Music Station ?\n\nVos fichiers ne sont PAS supprimés, seul l’index l’est. Les playlists perdront ces titres.`)) return;
     await api('DELETE', `/admin/libraries/${lib.id}`);
@@ -69,13 +73,35 @@ export function LibrariesPage() {
         <div className="card mt-6 p-5">
           {status.running ? (
             <>
-              <div className="flex items-center justify-between text-sm">
-                <p className="font-medium">Lecture des tags — {status.libraryName}</p>
-                <p className="text-zinc-400">{status.processed} / {status.total}</p>
+          {status.phase === 'search' ? (
+            <>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <p className="min-w-0 truncate font-medium">Recherche des fichiers — {status.libraryName}</p>
+                <button type="button" className="btn-ghost -my-1 shrink-0 py-1 text-sm" disabled={status.stopping} onClick={stop}>
+                  <Square size={14} /> {status.stopping ? 'Arrêt…' : 'Arrêter'}
+                </button>
+              </div>
+              <div className="mt-3 h-1.5 animate-pulse rounded-full bg-brand-500/50" />
+              <p className="mt-2 text-sm text-zinc-400">
+                {status.folders.toLocaleString('fr-FR')} dossiers parcourus, {status.found.toLocaleString('fr-FR')} fichiers trouvés
+              </p>
+              {status.currentPath && <p className="truncate font-mono text-xs text-zinc-500" title={status.currentPath}>{status.currentPath}</p>}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <p className="min-w-0 truncate font-medium">Lecture des tags — {status.libraryName}</p>
+                <p className="ml-auto whitespace-nowrap text-zinc-400">{status.processed} / {status.total}</p>
+                <button type="button" className="btn-ghost -my-1 shrink-0 py-1 text-sm" disabled={status.stopping} onClick={stop}>
+                  <Square size={14} /> {status.stopping ? 'Arrêt…' : 'Arrêter'}
+                </button>
               </div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
                 <div className="h-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
               </div>
+            </>
+          )}
+          {status.waiting > 0 && <p className="mt-2 text-sm text-zinc-400">{status.waiting} autre{status.waiting > 1 ? 's' : ''} scan{status.waiting > 1 ? 's' : ''} en attente.</p>}
             </>
           ) : (
             <p className="text-sm text-zinc-300">

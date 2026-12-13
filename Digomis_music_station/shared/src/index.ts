@@ -108,6 +108,17 @@ export interface Paginated<T> {
 
 export interface ScanStatus {
   running: boolean;
+  phase: 'idle' | 'search' | 'files';
+  /** Dossiers parcourus pendant la recherche des fichiers. */
+  folders: number;
+  /** Fichiers trouvés pendant cette recherche. */
+  found: number;
+  /** Dossier en cours de lecture. */
+  currentPath: string | null;
+  /** Scans en attente de leur tour. */
+  waiting: number;
+  /** Arrêt demandé, en attente de la fin de la lecture en cours. */
+  stopping: boolean;
   libraryName: string | null;
   processed: number;
   total: number;

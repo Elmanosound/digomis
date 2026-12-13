@@ -29,7 +29,8 @@ export function fixMojibake(s: string): string {
 export function cleanTag(value: string | string[] | undefined | null): string | null {
   const v = Array.isArray(value) ? value[0] : value;
   if (typeof v !== 'string') return null;
-  const t = fixMojibake(v).replace(/\s+/g, ' ').trim();
+  // PostgreSQL refuse le caractère nul, que certains vieux tags contiennent.
+  const t = fixMojibake(v).replace(/[\0\s]+/g, ' ').trim();
   return t || null;
 }
 

@@ -213,7 +213,17 @@ export interface PlaybackInfo {
 
 export interface ScanStatus {
   running: boolean;
-  phase: 'idle' | 'files' | 'metadata';
+  phase: 'idle' | 'search' | 'files' | 'metadata';
+  /** Dossiers parcourus pendant la recherche des fichiers. */
+  folders: number;
+  /** Fichiers trouvés pendant cette recherche. */
+  found: number;
+  /** Dossier en cours de lecture. */
+  currentPath: string | null;
+  /** Scans en attente de leur tour. */
+  waiting: number;
+  /** Arrêt demandé, en attente de la fin de la lecture en cours. */
+  stopping: boolean;
   libraryId: string | null;
   libraryName: string | null;
   processed: number;

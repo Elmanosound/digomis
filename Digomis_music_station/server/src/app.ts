@@ -23,7 +23,7 @@ app.use(
   pinoHttp({
     logger,
     // Le flux audio génère des dizaines de requêtes Range : on ne les logue pas.
-    autoLogging: { ignore: (req) => req.url === '/health' || req.url?.startsWith('/api/v1/stream/') === true || req.url?.startsWith('/api/v1/covers/') === true },
+    autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/api/v1/admin/scan/status' || req.url?.startsWith('/api/v1/stream/') === true || req.url?.startsWith('/api/v1/covers/') === true },
     serializers: {
       // Masque le jeton des liens signés dans les logs.
       req: (req) => ({ method: req.method, url: String(req.url).replace(/([?&]t=)[^&]+/, '$1***') }),

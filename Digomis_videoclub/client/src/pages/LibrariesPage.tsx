@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronRight, Film, Folder, FolderOpen, FolderPlus, RefreshCw, Trash2, Tv, Wand2, X, ArrowUp } from 'lucide-react';
+import { ChevronRight, Film, Folder, FolderOpen, FolderPlus, RefreshCw, Square, Trash2, Tv, Wand2, X, ArrowUp } from 'lucide-react';
 import clsx from 'clsx';
 import type { BrowseResult, Library, LibraryType, ScanStatus } from '@digomis-videoclub/shared';
 import { api, get } from '../lib/api';
@@ -44,6 +44,10 @@ export function LibrariesPage() {
     }
   }
 
+  async function stop() {
+    setStatus(await api<ScanStatus>('POST', '/admin/scan/stop'));
+  }
+
   async function remove(lib: Library) {
     if (!confirm(`Retirer « ${lib.name} » du Videoclub ?\n\nLes fichiers du NAS ne sont PAS supprimés, seul l’index l’est.`)) return;
     await api('DELETE', `/admin/libraries/${lib.id}`);
@@ -73,7 +77,7 @@ export function LibrariesPage() {
         </div>
       )}
 
-      {status && (status.running || status.finishedAt) && <ScanPanel status={status} />}
+      {status && (status.running || status.finishedAt) && <ScanPanel status={status} onStop={stop} />}
       {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
 
       <div className="mt-6 space-y-3">
@@ -121,21 +125,43 @@ export function LibrariesPage() {
   );
 }
 
-function ScanPanel({ status }: { status: ScanStatus }) {
+function ScanPanel({ status, onStop }: { status: ScanStatus; onStop: () => void }) {
   const pct = status.total ? Math.round((status.processed / status.total) * 100) : 0;
   return (
     <div className="card mt-6 p-5">
       {status.running ? (
         <>
-          <div className="flex items-center justify-between text-sm">
-            <p className="font-medium">
+          {status.phase === 'search' ? (
+            <>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <p className="min-w-0 truncate font-medium">Recherche des fichiers — {status.libraryName}</p>
+                <button type="button" className="btn-ghost -my-1 shrink-0 py-1 text-sm" disabled={status.stopping} onClick={onStop}>
+                  <Square size={14} /> {status.stopping ? 'Arrêt…' : 'Arrêter'}
+                </button>
+              </div>
+              <div className="mt-3 h-1.5 animate-pulse rounded-full bg-brand-500/50" />
+              <p className="mt-2 text-sm text-zinc-400">
+                {status.folders.toLocaleString('fr-FR')} dossiers parcourus, {status.found.toLocaleString('fr-FR')} fichiers trouvés
+              </p>
+              {status.currentPath && <p className="truncate font-mono text-xs text-zinc-500" title={status.currentPath}>{status.currentPath}</p>}
+            </>
+          ) : (
+            <>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <p className="min-w-0 truncate font-medium">
               {status.phase === 'metadata' ? 'Récupération des fiches TMDB' : 'Analyse des fichiers'} — {status.libraryName}
             </p>
-            <p className="text-zinc-400">{status.processed} / {status.total}</p>
+            <p className="ml-auto whitespace-nowrap text-zinc-400">{status.processed} / {status.total}</p>
+            <button type="button" className="btn-ghost -my-1 shrink-0 py-1 text-sm" disabled={status.stopping} onClick={onStop}>
+                  <Square size={14} /> {status.stopping ? 'Arrêt…' : 'Arrêter'}
+                </button>
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
             <div className="h-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
           </div>
+            </>
+          )}
+          {status.waiting > 0 && <p className="mt-2 text-sm text-zinc-400">{status.waiting} autre{status.waiting > 1 ? 's' : ''} scan{status.waiting > 1 ? 's' : ''} en attente.</p>}
         </>
       ) : (
         <p className="text-sm text-zinc-300">

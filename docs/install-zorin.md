@@ -133,6 +133,7 @@ Node.js et PostgreSQL restent installés.
 | Symptôme | Piste |
 |---|---|
 | Le Videoclub ne voit pas un dossier | Dossier hors de `MEDIA_ROOTS`, disque non monté, ou droits de lecture manquants pour l'utilisateur des services |
+| Un scan (films ou musique) n'en finit pas | Page **Bibliothèques** : le dossier en cours de lecture est affiché, avec un bouton **Arrêter**. Choisir le dossier de musique ou de films plutôt que tout un disque. Journal : `sudo journalctl -u digomis-music -n 50` (ou `digomis-videoclub`) |
 | « Lecture impossible » sur une vidéo | Vérifier que ffmpeg est installé (`ffmpeg -version`, sinon `sudo bash scripts/update-zorin.sh`), puis `sudo journalctl -u digomis-videoclub -n 50` |
 | Vidéo convertie saccadée | Processeur trop juste : mettre `TRANSCODE_MAX_HEIGHT=720` dans `digomis.conf` puis relancer `update-zorin.sh`. Le journal du Videoclub indique au démarrage si la puce graphique (VAAPI) est utilisée |
 | L'appli de bureau ne démarre pas | `sudo apt install libfuse2t64` (Zorin 18) ou `libfuse2` (Zorin 17) |

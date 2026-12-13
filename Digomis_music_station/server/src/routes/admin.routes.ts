@@ -9,7 +9,7 @@ import { prisma } from '../config/db.js';
 import { env } from '../config/env.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
 import { isAllowedMediaPath } from '../utils/paths.js';
-import { getScanStatus, startScan } from '../services/scanner.js';
+import { forgetLibrary, getScanStatus, startScan, stopScan } from '../services/scanner.js';
 
 const router = Router();
 
@@ -64,13 +64,19 @@ router.delete('/libraries/:id', async (req, res) => {
   await prisma.library.delete({ where: { id: req.params.id } }).catch(() => {
     throw notFound('Bibliothèque introuvable');
   });
-  startScan(); // nettoie albums et artistes orphelins
+  forgetLibrary(req.params.id);
+  startScan({ cleanupOnly: true }); // nettoie albums et artistes orphelins
   res.status(204).end();
 });
 
 router.post('/scan', async (req, res) => {
   const { libraryId } = z.object({ libraryId: z.string().uuid().optional() }).parse(req.body ?? {});
-  if (!startScan({ libraryId })) throw conflict('Un scan est déjà en cours');
+  if (!startScan({ libraryId })) throw conflict('Ce scan est déjà en cours ou en attente');
+  res.status(202).json(getScanStatus());
+});
+
+router.post('/scan/stop', (_req, res) => {
+  stopScan();
   res.status(202).json(getScanStatus());
 });
 
