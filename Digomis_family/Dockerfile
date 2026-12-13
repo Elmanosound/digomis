@@ -33,7 +33,7 @@ COPY --from=build /app/server/prisma ./server/prisma
 COPY --from=build /app/server/prisma.config.ts ./server/prisma.config.ts
 COPY --from=build /app/client/dist ./client/dist
 
-# Photos et justificatifs envoyés par la famille.
+# Justificatifs (et anciennes photos) envoyés par la famille.
 RUN mkdir -p /app/server/uploads
 VOLUME ["/app/server/uploads"]
 

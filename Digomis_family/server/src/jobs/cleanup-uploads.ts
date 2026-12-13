@@ -69,6 +69,8 @@ export async function cleanupOrphanUploads(): Promise<void> {
       prisma.user.findMany({ select: { avatarUrl: true } }),
       prisma.family.findMany({ select: { avatarUrl: true } }),
       prisma.message.findMany({ select: { mediaUrl: true, mediaThumbnailUrl: true } }),
+      // La page Photos n'existe plus (voir Digomis Cloud), mais ses photos sont gardées :
+      // sans cette ligne, elles seraient toutes effacées ici.
       prisma.media.findMany({ select: { url: true, thumbnailUrl: true } }),
       prisma.expense.findMany({ select: { receiptUrl: true } }),
       prisma.recipe.findMany({ select: { imageUrl: true } }),

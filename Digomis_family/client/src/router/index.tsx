@@ -6,7 +6,6 @@ import { CalendarPage } from '../pages/CalendarPage';
 import { ListsPage } from '../pages/ListsPage';
 import { InventoryPage } from '../pages/InventoryPage';
 import { ChatPage } from '../pages/ChatPage';
-import { MediaPage } from '../pages/MediaPage';
 import { LocationPage } from '../pages/LocationPage';
 import { BudgetPage } from '../pages/BudgetPage';
 import { MealPlanPage } from '../pages/MealPlanPage';
@@ -36,7 +35,6 @@ export function AppRouter() {
           <Route path="lists" element={<ListsPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="chat" element={<ChatPage />} />
-          <Route path="media" element={<MediaPage />} />
           <Route path="location" element={<LocationPage />} />
           <Route path="budget" element={<BudgetPage />} />
           <Route path="meals" element={<MealPlanPage />} />

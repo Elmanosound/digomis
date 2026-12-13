@@ -1,6 +1,6 @@
 # Digomis Family
 
-Organisation de la famille : agenda, listes, inventaire, messagerie, photos, localisation,
+Organisation de la famille : agenda, listes, inventaire, messagerie, localisation,
 budget, repas et recettes. Copie de [familyapp](https://github.com/Elmanosound/familyapp)
 (commit `115155c`) branchée sur le compte commun [Digomis Auth](../Digomis_auth). Les deux
 versions évoluent séparément.
@@ -16,6 +16,8 @@ versions évoluent séparément.
   compte, créé par l'administrateur dans le portail.
 - **Temps réel** : le serveur vérifie que l'auteur d'un événement (message, position, liste)
   est membre du groupe visé.
+- **Pas de photos ici** : elles vont dans [Digomis Cloud](../Digomis_cloud). Celles envoyées avant
+  le retrait de la page restent dans `server/uploads` et en base, mais ne s'affichent plus.
 - Retirés : appli Electron (remplacée par [Digomis Desktop](../Digomis_desktop)), emails de
   réinitialisation, scripts NAS (remplacés par `scripts/` à la racine).
 
@@ -25,7 +27,7 @@ Le rôle *admin* d'un groupe familial est indépendant du rôle *admin* de Digom
 
 - Supprimer un compte dans le portail bloque la connexion, mais garde ici son profil et ce qu'il
   a créé. Un compte recréé ensuite, même avec la même adresse, repart d'un profil neuf.
-- Photos et justificatifs sont dans `server/uploads`, **hors de la sauvegarde quotidienne**.
+- Les justificatifs du budget sont dans `server/uploads`, **hors de la sauvegarde quotidienne**.
 - La localisation du navigateur demande HTTPS ou `localhost` : elle ne marche pas par
   `http://<ip>:4400`, mais marche par l'[accès à distance](../docs/acces-distance.md) (HTTPS).
 

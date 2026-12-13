@@ -9,7 +9,7 @@
 #    auth-keys/                                 clés de signature des sessions
 #    digomis.conf                               configuration (contient des secrets)
 #  Les films et séries ne sont PAS sauvegardés ici (trop volumineux) : seul
-#  l'index du Videoclub l'est. Les fichiers du Cloud et les photos de Family
+#  l'index du Videoclub l'est. Les fichiers du Cloud et les justificatifs de Family
 #  (Digomis_family/server/uploads) non plus : copiez ces dossiers à part. Les affiches se re-téléchargent toutes seules.
 #
 #  Restauration (exemple pour une base) :

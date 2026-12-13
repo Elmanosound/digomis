@@ -1,7 +1,7 @@
 import { useEffect, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Calendar, ListTodo, MessageCircle, Image,
+  Calendar, ListTodo, MessageCircle,
   MapPin, Wallet, UtensilsCrossed, ChevronRight, Users,
   Package, AlertTriangle,
 } from 'lucide-react';
@@ -18,7 +18,6 @@ const modules = [
   { to: '/lists',     icon: ListTodo,        label: 'Listes',      color: 'bg-lists/10 text-lists',           desc: 'Courses et tâches' },
   { to: '/inventory', icon: Package,         label: 'Inventaire',  color: 'bg-emerald-50 text-emerald-600',   desc: 'Stock maison' },
   { to: '/chat',      icon: MessageCircle,   label: 'Messagerie',  color: 'bg-chat/10 text-chat',             desc: 'Discussions familiales' },
-  { to: '/media',     icon: Image,           label: 'Photos',      color: 'bg-media/10 text-media',           desc: 'Albums et souvenirs' },
   { to: '/location',  icon: MapPin,          label: 'Localisation', color: 'bg-location/10 text-location',   desc: 'Carte de la famille' },
   { to: '/budget',    icon: Wallet,          label: 'Budget',      color: 'bg-budget/10 text-budget',         desc: 'Dépenses et objectifs' },
   { to: '/meals',     icon: UtensilsCrossed, label: 'Repas',       color: 'bg-meals/10 text-meals',           desc: 'Menu de la semaine' },

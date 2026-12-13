@@ -28,7 +28,6 @@ const config: Config = {
         calendar: '#6366f1',
         lists: '#22c55e',
         chat: '#3b82f6',
-        media: '#ec4899',
         location: '#14b8a6',
         budget: '#f59e0b',
         meals: '#f97316',

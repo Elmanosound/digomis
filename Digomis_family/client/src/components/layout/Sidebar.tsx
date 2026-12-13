@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
-  LayoutDashboard, Calendar, ListTodo, MessageCircle, Image,
+  LayoutDashboard, Calendar, ListTodo, MessageCircle,
   MapPin, Wallet, UtensilsCrossed, Settings, LogOut, ChevronDown, Users, Package, LayoutGrid,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
@@ -16,7 +16,6 @@ const navItems = [
   { to: '/lists', icon: ListTodo, label: 'Listes', color: 'text-lists' },
   { to: '/inventory', icon: Package, label: 'Inventaire', color: 'text-emerald-500' },
   { to: '/chat', icon: MessageCircle, label: 'Messagerie', color: 'text-chat' },
-  { to: '/media', icon: Image, label: 'Photos', color: 'text-media' },
   { to: '/location', icon: MapPin, label: 'Localisation', color: 'text-location' },
   { to: '/budget', icon: Wallet, label: 'Budget', color: 'text-budget' },
   { to: '/meals', icon: UtensilsCrossed, label: 'Repas', color: 'text-meals' },

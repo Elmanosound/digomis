@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { LayoutDashboard, Calendar, ListTodo, MessageCircle, Menu } from 'lucide-react';
 import { useState } from 'react';
 import { portalUrl } from '../../config/session';
-import { Check, Image, LogOut, MapPin, Wallet, UtensilsCrossed, Settings, X, Package, LayoutGrid, User } from 'lucide-react';
+import { Check, LogOut, MapPin, Wallet, UtensilsCrossed, Settings, X, Package, LayoutGrid, User } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useFamilyStore } from '../../stores/familyStore';
 
@@ -16,7 +16,6 @@ const primaryTabs = [
 
 const moreTabs = [
   { to: '/inventory', icon: Package, label: 'Inventaire' },
-  { to: '/media', icon: Image, label: 'Photos' },
   { to: '/location', icon: MapPin, label: 'Carte' },
   { to: '/budget', icon: Wallet, label: 'Budget' },
   { to: '/meals', icon: UtensilsCrossed, label: 'Repas' },

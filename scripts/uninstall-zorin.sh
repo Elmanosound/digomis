@@ -68,7 +68,7 @@ if [[ "$PURGE" == "yes" ]]; then
   echo    "    - les comptes, l'historique, les playlists, la corbeille et les liens de partage"
   echo    "      (bases PostgreSQL digomis_auth, digomis_videoclub, digomis_music, digomis_cloud, digomis_family)"
   echo    "    - TOUS les fichiers du Cloud : $CLOUD_STORAGE_DIR"
-  echo    "    - les photos et justificatifs de Digomis Family"
+  echo    "    - les justificatifs (et anciennes photos) de Digomis Family"
   echo    "    - le dossier d'installation : $INSTALL_DIR"
   echo    "  Les films et la musique de vos disques ne sont PAS touchés."
   echo

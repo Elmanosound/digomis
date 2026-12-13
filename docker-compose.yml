@@ -149,7 +149,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
     volumes:
-      # Photos et justificatifs envoyés par la famille.
+      # Justificatifs (et anciennes photos) envoyés par la famille.
       - family_uploads:/app/server/uploads
     ports:
       - "4400:4400"

@@ -143,7 +143,7 @@ Node.js et PostgreSQL restent installés.
 ## Ce que la sauvegarde quotidienne ne contient pas
 
 Trop volumineux, à copier vous-même sur un autre disque : les fichiers du Cloud
-(`CLOUD_STORAGE_DIR`) et les photos et justificatifs de Family
+(`CLOUD_STORAGE_DIR`) et les justificatifs (et anciennes photos) de Family
 (`/opt/digomis/Digomis_family/server/uploads`).
 
 ## Restaurer une sauvegarde
