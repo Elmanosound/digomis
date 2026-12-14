@@ -2,10 +2,11 @@
 import { Router } from 'express';
 import path from 'path';
 import { z } from 'zod';
-import type { LibraryFile } from '@digomis-videoclub/shared';
+import type { DuplicatesData, LibraryFile } from '@digomis-videoclub/shared';
 import { prisma } from '../config/db.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { sortTitle } from '../utils/parse.js';
+import { findDuplicates } from '../services/duplicates.js';
 import { ignoreFiles, moveToMovies, moveToSeries, previewSeries } from '../services/organize.js';
 import { restoreFiles } from '../services/scanner.js';
 
@@ -54,6 +55,35 @@ router.post('/ignored', async (req, res) => {
 
 router.post('/ignored/restore', async (req, res) => {
   await restoreFiles(z.object({ ids: ids.min(1, 'Aucun fichier choisi') }).parse(req.body).ids);
+  res.status(204).end();
+});
+
+// ── Doublons ─────────────────────────────────────────────────
+router.get('/duplicates', async (_req, res) => {
+  res.json((await findDuplicates()) satisfies DuplicatesData);
+});
+
+// « Ce ne sont pas des doublons » : le groupe n'est plus proposé, tant que ses fichiers restent les mêmes.
+router.post('/duplicates/kept', async (req, res) => {
+  const key = z.object({ key: z.string().regex(/^[0-9a-f]{64}$/) }).parse(req.body);
+  await prisma.keptDuplicate.createMany({ data: key, skipDuplicates: true });
+  res.status(204).end();
+});
+
+router.delete('/duplicates/kept', async (_req, res) => {
+  await prisma.keptDuplicate.deleteMany();
+  res.status(204).end();
+});
+
+// ── Comptes enfants ──────────────────────────────────────────
+router.post('/kids', async (req, res) => {
+  const { movieIds, seriesIds, allowed } = z.object({ movieIds: ids.default([]), seriesIds: ids.default([]), allowed: z.boolean() }).parse(req.body);
+  if (!movieIds.length && !seriesIds.length) throw badRequest('Aucun élément choisi');
+  // $executeRaw : sans toucher à updatedAt, qui range les séries récentes sur l'accueil.
+  await prisma.$transaction([
+    prisma.$executeRaw`UPDATE "Movie" SET "kidsAllowed" = ${allowed} WHERE id = ANY(${movieIds})`,
+    prisma.$executeRaw`UPDATE "Series" SET "kidsAllowed" = ${allowed} WHERE id = ANY(${seriesIds})`,
+  ]);
   res.status(204).end();
 });
 

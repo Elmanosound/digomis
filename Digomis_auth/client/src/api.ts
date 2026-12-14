@@ -1,12 +1,16 @@
 // Petit client HTTP du portail. Le jeton d'accès reste en mémoire ;
 // la session longue durée est dans le cookie HttpOnly posé par le serveur.
 
+export type Role = 'admin' | 'member' | 'child';
+
+export const ROLE_LABELS: Record<Role, string> = { admin: 'Administrateur', member: 'Membre', child: 'Enfant' };
+
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
-  role: 'admin' | 'member';
+  role: Role;
   createdAt: string;
 }
 

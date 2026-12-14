@@ -17,6 +17,7 @@ export interface AuthUser {
   name: string;
   role: string;
   isAdmin: boolean;
+  isChild: boolean;
 }
 
 declare global {
@@ -40,6 +41,7 @@ export async function verifyDigomisToken(token: string): Promise<AuthUser> {
     name: String(payload.name ?? ''),
     role,
     isAdmin: role === 'admin',
+    isChild: role === 'child',
   };
 }
 
@@ -58,3 +60,16 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   if (!req.user?.isAdmin) return next(forbidden('Réservé aux administrateurs'));
   next();
 }
+
+/**
+ * Filtre à mettre dans TOUTE requête de films ou de séries faite pour un utilisateur :
+ * un compte enfant ne doit jamais voir, ni lire, ce qui n'est pas autorisé.
+ */
+export const visibleTo = (user: AuthUser) => (user.isChild ? { kidsAllowed: true } : {});
+
+/**
+ * Même filtre à travers des relations : viaMovie(user) pour un film de collection.
+ * Sans restriction, rien du tout : Prisma ne trouverait rien avec { movie: {} }.
+ */
+export const viaMovie = (user: AuthUser) => (user.isChild ? { movie: { kidsAllowed: true } } : {});
+export const viaSeries = (user: AuthUser) => (user.isChild ? { series: { kidsAllowed: true } } : {});

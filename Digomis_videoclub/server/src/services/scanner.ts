@@ -10,6 +10,7 @@ import { logger } from '../config/logger.js';
 import { isVideoFile, parseEpisode, parseMovie, parseTitle, sortTitle } from '../utils/parse.js';
 import { isGone, walk, type FoundFile, type WalkResult } from '../utils/walk.js';
 import { ScanQueue, ScanStopped } from './scan-queue.js';
+import { isExcluded, loadExcluded } from './exclusions.js';
 import { matchMovie, matchSeries, refreshEpisodes } from './metadata.js';
 import type { Library } from '../generated/prisma/client.js';
 
@@ -56,6 +57,7 @@ async function findFiles(lib: Library, accept: (name: string) => boolean) {
   Object.assign(status, { phase: 'search', folders: 0, found: 0, processed: 0, total: 0 });
   const result = await walk(lib.path, {
     accept,
+    skip: (dir) => isExcluded(lib.id, dir),
     onFolder: (dir, found) => {
       queue.check(lib.id);
       Object.assign(status, { currentPath: dir, folders: status.folders + 1, found });
@@ -171,8 +173,9 @@ function fileAdder(lib: Library, known: Map<string, Known>) {
 
 async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
   const known = await knownFiles();
-  const mine = [...known].filter(([, k]) => k.libraryId === lib.id);
-  if (files.length === 0 && mine.length > 0) {
+  // Un fichier retiré à la main reste noté même si son dossier est exclu depuis.
+  const mine = [...known].filter(([file, k]) => k.libraryId === lib.id && !(k.table === 'ignored' && isExcluded(lib.id, file)));
+  if (files.length === 0 && mine.some(([file]) => !isExcluded(lib.id, file))) {
     // Point de montage vide plutôt que bibliothèque vidée : tout oublier ferait
     // perdre le classement fait à la main et les positions de lecture.
     addError(`Aucune vidéo trouvée dans ${lib.path} : rien n'a été retiré (disque débranché ?)`);
@@ -184,6 +187,7 @@ async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResul
   for (const file of files) {
     queue.check(lib.id);
     status.processed++;
+    if (isExcluded(lib.id, file.path)) continue; // dossier exclu pendant le scan
     const current = known.get(file.path);
     if (current) {
       if (current.fileSize !== file.size) {
@@ -195,7 +199,16 @@ async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResul
       }
       continue;
     }
-    if ((await add(file)) === 'unsorted') {
+    const added = await add(file);
+    if (isExcluded(lib.id, file.path)) {
+      // Exclu pendant l'ajout : le ménage de l'exclusion est peut-être déjà passé.
+      const where = { filePath: file.path };
+      await prisma.movie.deleteMany({ where });
+      await prisma.episode.deleteMany({ where });
+      await prisma.unsortedFile.deleteMany({ where });
+      continue;
+    }
+    if (added === 'unsorted') {
       addError(`À classer à la main, série ou épisode introuvable dans le nom : ${path.relative(lib.path, file.path)}`);
     } else status.added++;
   }
@@ -288,6 +301,7 @@ async function scanOne(lib: Library, retryUnmatched: boolean) {
   Object.assign(status, { phase: 'search', libraryId: lib.id, libraryName: lib.name, processed: 0, total: 0 });
   logger.info({ library: lib.name, path: lib.path }, 'Scan de la bibliothèque');
 
+  await loadExcluded(lib.id);
   try {
     await fs.access(lib.path);
   } catch {

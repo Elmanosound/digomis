@@ -8,7 +8,7 @@ import type { MediaKind, PlaybackInfo, PlaybackSubtitle } from '@digomis-videocl
 import { prisma } from '../config/db.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, viaSeries, visibleTo } from '../middleware/auth.js';
 import { HttpError, notFound } from '../utils/errors.js';
 import { signStreamToken, verifyStreamToken } from '../utils/stream-token.js';
 import { findSubtitleFiles, langLabel, shiftVtt, shortLang, toWebVtt } from '../services/subtitles.js';
@@ -76,13 +76,12 @@ router.post('/playback/:kind/:id', requireAuth, async (req, res) => {
   const kind = kindSchema.parse(req.params.kind);
   const { id } = req.params;
   const userId = req.user!.id;
-  const token = await signStreamToken(userId, kind, id);
 
   let info: Pick<PlaybackInfo, 'kind' | 'id' | 'title' | 'subtitle' | 'startPosition' | 'backdropPath' | 'backTo' | 'next'>;
   let filePath: string;
 
   if (kind === 'movie') {
-    const movie = await prisma.movie.findUnique({ where: { id }, include: { progress: { where: { userId } } } });
+    const movie = await prisma.movie.findFirst({ where: { id, ...visibleTo(req.user!) }, include: { progress: { where: { userId } } } });
     if (!movie) throw notFound('Film introuvable');
     filePath = movie.filePath;
     const p = movie.progress[0];
@@ -96,8 +95,8 @@ router.post('/playback/:kind/:id', requireAuth, async (req, res) => {
       next: null,
     };
   } else {
-    const ep = await prisma.episode.findUnique({
-      where: { id },
+    const ep = await prisma.episode.findFirst({
+      where: { id, ...viaSeries(req.user!) },
       include: { series: true, progress: { where: { userId } } },
     });
     if (!ep) throw notFound('Épisode introuvable');
@@ -127,6 +126,8 @@ router.post('/playback/:kind/:id', requireAuth, async (req, res) => {
   }
 
   const reqBody = playbackRequestSchema.parse(req.body ?? undefined) ?? {};
+  // Le lien de lecture n'est donné qu'une fois le droit de voir vérifié ci-dessus.
+  const token = await signStreamToken(userId, kind, id);
   const q = `t=${encodeURIComponent(token)}`;
   const canConvert = transcodingAvailable();
   const p = canConvert ? await probe(filePath) : null;
@@ -344,8 +345,12 @@ router.put('/progress', requireAuth, async (req, res) => {
   } else {
     await prisma.watchProgress.create({ data: { userId, ...key, position, duration, completed } });
   }
+  if (completed && kind === 'movie') await leaveList(userId, id);
   res.status(204).end();
 });
+
+/** Un film vu quitte « Ma liste » (les films à voir). */
+const leaveList = (userId: string, movieId: string) => prisma.listEntry.deleteMany({ where: { userId, movieId } });
 
 // Marquer vu / non vu à la main.
 router.post('/progress/:kind/:id/watched', requireAuth, async (req, res) => {
@@ -356,6 +361,7 @@ router.post('/progress/:kind/:id/watched', requireAuth, async (req, res) => {
   await prisma.watchProgress.deleteMany({ where: { userId, ...key } });
   if (watched) {
     await prisma.watchProgress.create({ data: { userId, ...key, position: 0, duration: 0, completed: true } });
+    if (kind === 'movie') await leaveList(userId, req.params.id);
   }
   res.status(204).end();
 });

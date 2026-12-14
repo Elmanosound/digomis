@@ -19,7 +19,8 @@ export interface CurrentUser {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'admin' | 'member';
+  /** child : ne voit que les films et séries autorisés. */
+  role: 'admin' | 'member' | 'child';
 }
 
 export interface Library {
@@ -36,6 +37,8 @@ export interface Library {
   unsortedCount: number;
   /** Fichiers retirés à la main, ignorés par les scans. */
   ignoredCount: number;
+  /** Dossiers que les scans ne parcourent pas (chemins relatifs à la bibliothèque). */
+  excluded: { id: string; folder: string }[];
 }
 
 export interface Progress {
@@ -54,6 +57,8 @@ export interface MovieSummary {
   rating: number | null;
   genres: string[];
   matched: boolean;
+  /** Visible par les comptes enfants. */
+  kidsAllowed: boolean;
   addedAt: string;
   progress: Progress | null;
 }
@@ -74,6 +79,8 @@ export interface MovieDetail extends MovieSummary {
   fileName: string;
   fileSize: string;
   subtitles: SubtitleTrack[];
+  /** Dans « Ma liste » de l'utilisateur. */
+  inList: boolean;
   collections: { id: string; title: string }[];
 }
 
@@ -86,6 +93,8 @@ export interface SeriesSummary {
   rating: number | null;
   genres: string[];
   matched: boolean;
+  /** Visible par les comptes enfants. */
+  kidsAllowed: boolean;
   addedAt: string;
   episodeCount: number;
   seasonCount: number;
@@ -112,7 +121,12 @@ export interface SeriesDetail extends SeriesSummary {
   seasons: { seasonNumber: number; episodes: Episode[] }[];
   /** Prochain épisode à regarder pour cet utilisateur. */
   nextUp: { id: string; seasonNumber: number; episodeNumber: number; title: string | null } | null;
+  /** Dans « Ma liste » de l'utilisateur. */
+  inList: boolean;
 }
+
+/** Élément de « Ma liste ». */
+export type ListItem = ({ kind: 'movie' } & MovieSummary) | ({ kind: 'series' } & SeriesSummary);
 
 export interface ContinueItem {
   kind: MediaKind;
@@ -127,6 +141,8 @@ export interface ContinueItem {
 export interface HomeData {
   featured: MovieDetail | null;
   continueWatching: ContinueItem[];
+  /** Ajouts les plus récents d'abord. */
+  myList: ListItem[];
   recentMovies: MovieSummary[];
   recentSeries: SeriesSummary[];
   collections: CollectionSummary[];
@@ -162,6 +178,22 @@ export interface LibraryFile {
   folder: string;
   libraryName: string;
   fileSize: string;
+}
+
+/** Fichiers qui semblent être la même vidéo. */
+export interface DuplicateGroup {
+  key: string;
+  title: string;
+  /** same : même taille à l'octet près · version : même film ou épisode, fichiers différents */
+  kind: 'same' | 'version';
+  /** Du plus gros au plus petit. */
+  files: (LibraryFile & FileRef)[];
+}
+
+export interface DuplicatesData {
+  groups: DuplicateGroup[];
+  /** Groupes masqués avec « Ce ne sont pas des doublons ». */
+  keptCount: number;
 }
 
 /** Numérotation proposée avant de regrouper des fichiers en série. */

@@ -11,6 +11,8 @@ import { SearchPage } from './pages/SearchPage';
 import { LibrariesPage } from './pages/LibrariesPage';
 import { CollectionPage, CollectionsPage } from './pages/CollectionPages';
 import { UnsortedPage } from './pages/UnsortedPage';
+import { DuplicatesPage } from './pages/DuplicatesPage';
+import { ListPage } from './pages/ListPage';
 import { IgnoredPage } from './pages/IgnoredPage';
 
 function AdminOnly({ children }: { children: ReactNode }) {
@@ -32,10 +34,12 @@ export default function App() {
             <Route path="series/:id" element={<SeriesDetailPage />} />
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="collections/:id" element={<CollectionPage />} />
+            <Route path="list" element={<ListPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="admin/libraries" element={<AdminOnly><LibrariesPage /></AdminOnly>} />
             <Route path="admin/unsorted" element={<AdminOnly><UnsortedPage /></AdminOnly>} />
             <Route path="admin/ignored" element={<AdminOnly><IgnoredPage /></AdminOnly>} />
+            <Route path="admin/duplicates" element={<AdminOnly><DuplicatesPage /></AdminOnly>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

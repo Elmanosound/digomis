@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, Eye, EyeOff, Layers, Pencil, Play, RotateCcw, Star, Subtitles, Trash2, Tv, Wand2 } from 'lucide-react';
+import { Baby, Check, Eye, EyeOff, Layers, Pencil, Play, RotateCcw, Star, Subtitles, Trash2, Tv, Wand2 } from 'lucide-react';
 import type { FileRef, MovieDetail } from '@digomis-videoclub/shared';
 import { useApi } from '../lib/hooks';
 import { useSession } from '../lib/auth';
@@ -11,6 +11,8 @@ import { MatchModal } from '../components/MatchModal';
 import { RemoveDialog } from '../components/RemoveDialog';
 import { SeriesDialog } from '../components/SeriesDialog';
 import { CollectionDialog } from '../components/CollectionDialog';
+import { KidsDialog } from '../components/KidsDialog';
+import { ListButton } from '../components/ListButton';
 import { RenameDialog } from '../components/RenameDialog';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { Page } from '../components/Layout';
@@ -21,7 +23,7 @@ export function MovieDetailPage() {
   const { isAdmin, config } = useSession();
   const [matching, setMatching] = useState(false);
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<'series' | 'collection' | 'rename' | 'remove' | null>(null);
+  const [dialog, setDialog] = useState<'series' | 'collection' | 'rename' | 'remove' | 'kids' | null>(null);
   const refs = useMemo<FileRef[]>(() => (id ? [{ kind: 'movie', id }] : []), [id]);
 
   if (loading && !m) return <Page><Spinner /></Page>;
@@ -82,6 +84,7 @@ export function MovieDetailPage() {
               {resumable && (
                 <Link to={`/watch/movie/${m.id}?restart=1`} className="btn-secondary flex-1 whitespace-nowrap sm:flex-none"><RotateCcw size={18} /> Depuis le début</Link>
               )}
+              <ListButton kind="movie" id={m.id} inList={m.inList} />
               <button className="btn-secondary flex-1 whitespace-nowrap sm:flex-none" onClick={toggleWatched}>
                 {p?.completed ? <><EyeOff size={18} /> Marquer non vu</> : <><Eye size={18} /> Marquer vu</>}
               </button>
@@ -94,6 +97,7 @@ export function MovieDetailPage() {
                 <button className="btn-ghost" onClick={() => setDialog('rename')}><Pencil size={16} /> Renommer</button>
                 <button className="btn-ghost" onClick={() => setDialog('series')}><Tv size={16} /> Ranger dans une série</button>
                 <button className="btn-ghost" onClick={() => setDialog('collection')}><Layers size={16} /> Ajouter à une collection</button>
+                <button className="btn-ghost" onClick={() => setDialog('kids')}><Baby size={16} className={m.kidsAllowed ? 'text-sky-400' : ''} /> Enfants : {m.kidsAllowed ? 'autorisé' : 'non autorisé'}</button>
                 <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => setDialog('remove')}><Trash2 size={16} /> Retirer</button>
               </div>
             )}
@@ -128,6 +132,9 @@ export function MovieDetailPage() {
       )}
       {dialog === 'remove' && (
         <RemoveDialog title={`Retirer « ${m.title} » ?`} files={refs} onClose={() => setDialog(null)} onDone={() => navigate('/movies', { replace: true })} />
+      )}
+      {dialog === 'kids' && (
+        <KidsDialog what={`« ${m.title} »`} movieIds={[m.id]} onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
       )}
       {dialog === 'series' && (
         <SeriesDialog files={refs} onClose={() => setDialog(null)} onDone={(sid) => navigate(`/series/${sid}`, { replace: true })} />

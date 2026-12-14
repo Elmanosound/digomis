@@ -20,6 +20,8 @@ interface FileRow extends FileRef {
   filePath: string;
   fileSize: bigint;
   addedAt: Date;
+  /** Autorisé aux enfants (pour un épisode : sa série). */
+  kidsAllowed: boolean;
   /** Épisodes seulement. */
   seriesId: string | null;
   seasonNumber: number | null;
@@ -34,8 +36,10 @@ async function loadFiles(db: Db, refs: FileRef[]): Promise<FileRow[]> {
   const rows = new Map<string, FileRow>();
   const none = { seriesId: null, seasonNumber: null, episodeNumber: null };
   for (const m of await db.movie.findMany(byKind('movie'))) rows.set(m.id, { ...none, ...m, kind: 'movie' });
-  for (const e of await db.episode.findMany(byKind('episode'))) rows.set(e.id, { ...e, kind: 'episode' });
-  for (const u of await db.unsortedFile.findMany(byKind('unsorted'))) rows.set(u.id, { ...none, ...u, kind: 'unsorted' });
+  for (const e of await db.episode.findMany({ ...byKind('episode'), include: { series: { select: { kidsAllowed: true } } } })) {
+    rows.set(e.id, { ...e, kind: 'episode', kidsAllowed: e.series.kidsAllowed });
+  }
+  for (const u of await db.unsortedFile.findMany(byKind('unsorted'))) rows.set(u.id, { ...none, ...u, kind: 'unsorted', kidsAllowed: false });
   return refs.map((r) => {
     const row = rows.get(r.id);
     if (!row) throw notFound('Un des fichiers a changé entre-temps : rechargez la page');
@@ -142,6 +146,9 @@ export async function moveToSeries(input: MoveToSeriesInput): Promise<string> {
         if (f.kind === 'movie') {
           // Chacun garde sa position de lecture.
           await db.watchProgress.updateMany({ where: { movieId: f.id }, data: { movieId: null, episodeId: episode.id } });
+          // « Ma liste » : la série prend la place du film.
+          const listed = await db.listEntry.findMany({ where: { movieId: f.id } });
+          await db.listEntry.createMany({ data: listed.map(({ userId, addedAt }) => ({ userId, addedAt, seriesId: series.id })), skipDuplicates: true });
           await db.movie.delete({ where: { id: f.id } });
         } else {
           await db.unsortedFile.delete({ where: { id: f.id } });
@@ -176,6 +183,8 @@ async function targetSeries(db: Db, input: MoveToSeriesInput, files: FileRow[]) 
       title,
       sortTitle: sortTitle(title),
       genres: [],
+      // Autorisée aux enfants seulement si tout ce qu'elle contient l'était.
+      kidsAllowed: files.every((f) => f.kidsAllowed),
       // Recherche refusée : les prochains scans ne doivent pas en lancer une non plus.
       metadataCheckedAt: input.lookup === false ? new Date() : null,
     },
@@ -201,6 +210,7 @@ export async function moveToMovies(refs: FileRef[]): Promise<string[]> {
             year,
             sortTitle: sortTitle(title),
             genres: [],
+            kidsAllowed: f.kidsAllowed,
           },
         });
         created.push(movie.id);

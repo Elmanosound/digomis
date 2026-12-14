@@ -30,6 +30,8 @@ Stack reprise de [familyapp](https://github.com/Elmanosound/familyapp) : monorep
 
 - **Aucun secret partagé** : seule l'auth possède la clé privée (créée au 1er démarrage
   dans `data/keys`) ; les applis vérifient avec la clé publique.
+- Trois types de compte : **administrateur**, **membre** et **enfant** (dans le Videoclub, un enfant ne
+  voit que les films et séries autorisés ; ailleurs, il a les droits d'un membre).
 - Le **premier compte créé devient administrateur**. Ensuite, les comptes se créent
   depuis le portail (menu *Comptes*), sauf si `REGISTRATION=open`.
 - Le rôle `admin` du jeton donne accès à l'administration de chaque appli

@@ -91,7 +91,8 @@ Le mot de passe PostgreSQL est généré automatiquement.
 5. Le **Cloud** est prêt sans réglage : chacun y trouve « Mes fichiers » (privé) et « Partagé ».
    Dans **Family**, créez votre groupe, puis *Paramètres* → *Inviter un membre* : envoyez le lien
    à la personne, qui se connecte avec son compte Digomis (à créer d'abord dans **Comptes**).
-6. Créez les comptes de la famille depuis le portail → **Comptes**.
+6. Créez les comptes de la famille depuis le portail → **Comptes**. Avec le type **Enfant**, le
+   Videoclub ne montre que les films et séries que vous avez autorisés (*Films* → *Organiser* → *Enfants*).
 
 Depuis les autres appareils : `http://<ip-du-mini-pc>:4000` (portail) ou
 `:4100` (Videoclub), `:4200` (Cloud), `:4300` (Music Station) ou `:4400` (Family). L'appli de bureau peut aussi être copiée sur un

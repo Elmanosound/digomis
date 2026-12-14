@@ -12,10 +12,11 @@ import { CollectionCard } from '../components/CollectionCard';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { Page } from '../components/Layout';
+import { ListCard } from './ListPage';
 
 export function HomePage() {
   const { data, error, loading, reload } = useApi<HomeData>('/home');
-  const { isAdmin } = useSession();
+  const { isAdmin, isChild } = useSession();
 
   if (loading && !data) return <Page><Spinner /></Page>;
   if (error || !data) return <Page><ErrorState message={error ?? 'Erreur'} onRetry={reload} /></Page>;
@@ -24,8 +25,8 @@ export function HomePage() {
   if (empty) {
     return (
       <Page>
-        <EmptyState icon={Clapperboard} title="Votre videoclub est vide">
-          {isAdmin ? (
+        <EmptyState icon={Clapperboard} title={isChild ? 'Rien à regarder pour l’instant' : 'Votre videoclub est vide'}>
+          {isChild ? 'Demande à un parent de choisir des films pour toi.' : isAdmin ? (
             <>
               Ajoutez un dossier de films ou de séries du NAS pour commencer.
               <div className="mt-6">
@@ -91,6 +92,12 @@ export function HomePage() {
                 </Link>
               );
             })}
+          </Row>
+        )}
+
+        {data.myList.length > 0 && (
+          <Row title="Ma liste" seeAll="/list">
+            {data.myList.map((i) => <div key={i.id} className="w-28 shrink-0 sm:w-44"><ListCard item={i} /></div>)}
           </Row>
         )}
 

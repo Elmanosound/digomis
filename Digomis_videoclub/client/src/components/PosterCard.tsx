@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, Film, Tv, HelpCircle } from 'lucide-react';
+import { Baby, Check, Film, Tv, HelpCircle } from 'lucide-react';
 import type { Progress } from '@digomis-videoclub/shared';
 import { imageUrl } from '../lib/api';
 import { percent } from '../lib/format';
@@ -15,11 +15,13 @@ interface Props {
   caption?: string;
   /** Badge « non identifié » visible des admins. */
   unmatched?: boolean;
+  /** Badge « autorisé aux enfants » visible des admins qui organisent. */
+  kids?: boolean;
   /** Mode sélection : la carte se coche au lieu d'ouvrir la fiche. */
   selection?: { selected: boolean; onToggle: () => void };
 }
 
-export function PosterCard({ to, title, year, posterPath, kind, progress, caption, unmatched, selection }: Props) {
+export function PosterCard({ to, title, year, posterPath, kind, progress, caption, unmatched, kids, selection }: Props) {
   const src = imageUrl(posterPath, 'w342');
   const Icon = kind === 'movie' ? Film : Tv;
   const card = (
@@ -49,6 +51,11 @@ export function PosterCard({ to, title, year, posterPath, kind, progress, captio
         {unmatched && (
           <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-amber-500/90 p-1 sm:px-2 sm:py-0.5 text-[11px] font-semibold text-zinc-950" title="Fiche TMDB introuvable">
             <HelpCircle size={12} /> <span className="sr-only sm:not-sr-only">À identifier</span>
+          </span>
+        )}
+        {kids && (
+          <span className="absolute bottom-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-sky-500 text-white shadow" title="Autorisé aux enfants">
+            <Baby size={16} aria-label="Autorisé aux enfants" />
           </span>
         )}
         {progress && !progress.completed && progress.position > 15 && (

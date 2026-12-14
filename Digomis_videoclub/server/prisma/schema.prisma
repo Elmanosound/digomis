@@ -27,6 +27,7 @@ model Library {
   episodes   Episode[]
   unsorted   UnsortedFile[]
   ignored    IgnoredFile[]
+  excluded   ExcludedFolder[]
 }
 
 model Movie {
@@ -51,9 +52,12 @@ model Movie {
   // true si les métadonnées TMDB ont été trouvées
   matched           Boolean         @default(false)
   metadataCheckedAt DateTime?
+  // Visible par les comptes enfants : seulement si un administrateur l'a décidé.
+  kidsAllowed       Boolean         @default(false)
   addedAt           DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   progress          WatchProgress[]
+  listedBy          ListEntry[]
   collections       CollectionMovie[]
 
   @@index([libraryId])
@@ -82,9 +86,12 @@ model Series {
   tmdbId            Int?
   matched           Boolean   @default(false)
   metadataCheckedAt DateTime?
+  // Voir Movie.kidsAllowed ; vaut pour tous les épisodes, présents et à venir.
+  kidsAllowed       Boolean   @default(false)
   addedAt           DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   episodes          Episode[]
+  listedBy          ListEntry[]
 
   @@unique([libraryId, folderKey])
 }
@@ -137,6 +144,38 @@ model IgnoredFile {
   ignoredAt DateTime @default(now())
 
   @@index([libraryId])
+}
+
+// Dossier d'une bibliothèque que les scans ne parcourent pas.
+model ExcludedFolder {
+  id        String   @id @default(uuid())
+  libraryId String
+  library   Library  @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  path      String
+  createdAt DateTime @default(now())
+
+  @@unique([libraryId, path])
+}
+
+// Groupe de fichiers qui se ressemblent mais que l'administrateur veut garder :
+// empreinte de leurs chemins (services/duplicates.ts).
+model KeptDuplicate {
+  key String @id
+}
+
+// « Ma liste » : films et séries à voir, pour chaque utilisateur.
+model ListEntry {
+  id       String   @id @default(uuid())
+  userId   String
+  movieId  String?
+  movie    Movie?   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  seriesId String?
+  series   Series?  @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  addedAt  DateTime @default(now())
+
+  @@unique([userId, movieId])
+  @@unique([userId, seriesId])
+  @@index([userId, addedAt])
 }
 
 // Films d'un même univers, regroupés à la main.

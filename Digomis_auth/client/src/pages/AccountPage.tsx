@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { api } from '../api';
+import { ROLE_LABELS, api } from '../api';
 import { useAuth } from '../auth';
 import { TopBar } from '../components/TopBar';
 import { ErrorBox } from '../components/AuthLayout';
@@ -32,7 +32,7 @@ export function AccountPage() {
         <h1 className="text-2xl font-semibold">Mon compte</h1>
         <div className="card mt-6 p-5 sm:p-6">
           <p className="font-medium">{user?.firstName} {user?.lastName}</p>
-          <p className="break-words text-sm text-zinc-400">{user?.email} · {user?.role === 'admin' ? 'Administrateur' : 'Membre'}</p>
+          <p className="break-words text-sm text-zinc-400">{user?.email} · {user && ROLE_LABELS[user.role]}</p>
         </div>
         <form onSubmit={onSubmit} className="card mt-4 space-y-4 p-5 sm:p-6">
           <h2 className="font-semibold">Changer de mot de passe</h2>

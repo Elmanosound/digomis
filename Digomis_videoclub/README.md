@@ -21,6 +21,9 @@ Les comptes viennent de [Digomis Auth](../Digomis_auth) (voir le [README génér
 - **Sous-titres** intégrés au fichier, ou externes `.srt` / `.vtt` posés à côté de la vidéo
   (`Film.fr.srt`, `Film.en.forced.srt`), convertis en WebVTT, encodage Windows-1252 géré.
 - Recherche, filtres par genre, tris (ajout, titre, année, note).
+- **Ma liste** : films et séries à voir, propre à chaque utilisateur (bouton *Ma liste* des fiches,
+  rangée sur l'accueil). Un film vu en sort tout seul.
+- **Comptes enfants** : voir ci-dessous.
 - **Classement à la main** (admin) : voir ci-dessous.
 
 ## Nommer ses fichiers
@@ -58,6 +61,27 @@ et les scans le respectent tant que le fichier garde son nom et son emplacement.
   ou de la fiche. Les fichiers restent sur le disque et les scans les ignorent ; on les remet
   depuis *Bibliothèques* → *retirés*. Un nouveau fichier (nouvel épisode, fichier renommé ou
   déplacé) est ajouté normalement.
+
+- **Exclure un dossier** : *Bibliothèques* → *Exclure*. Les scans ne le parcourent plus et ses
+  vidéos quittent le Videoclub (avec leurs positions de lecture) ; *Remettre* relance un scan.
+- **Doublons** : *Bibliothèques* → *Doublons* liste les fichiers de même taille à l'octet près, et les
+  films ou épisodes présents en plusieurs versions (même fiche TMDB, sinon même titre et même
+  année). On choisit les copies à retirer, ou *Ce ne sont pas des doublons* pour masquer un groupe.
+  Les morceaux d'un même film (`CD1`, `CD2`, `Partie 2`…) ne sont pas signalés.
+
+## Comptes enfants
+
+Dans le portail → *Comptes*, choisissez le type **Enfant**. Ce compte ne voit que les films et séries
+autorisés par un administrateur, et rien tant que rien n'est autorisé :
+
+- *Films* ou *Séries* → *Organiser* → choisir → *Enfants* → *Autoriser*. Le filtre *Enfants* montre ce
+  qui est autorisé ou non ; avec un genre (*Animation*, *Familial*…) et *Tout*, c'est rapide.
+- Depuis une fiche : *Enfants : non autorisé*.
+- Une série autorisée l'est pour tous ses épisodes, y compris ceux ajoutés plus tard.
+
+La règle est appliquée par le serveur (accueil, recherche, collections, fiches, lecture), pas
+seulement par l'affichage : toute requête de films ou de séries passe par `visibleTo` / `viaMovie` /
+`viaSeries` (`middleware/auth.ts`). Les autres applis Digomis traitent un compte enfant comme un membre.
 
 ## Formats lus
 
@@ -98,6 +122,8 @@ server/src/
   routes/admin.routes.ts     bibliothèques, scans, explorateur, identification TMDB
   services/scanner.ts        parcours des dossiers, création/suppression des entrées
   services/metadata.ts       application des fiches TMDB
+  services/exclusions.ts     dossiers exclus des scans
+  services/duplicates.ts     repérage des doublons (+ tests)
   utils/parse.ts             titre/année/SxxEyy depuis les noms (+ parse.test.ts)
   middleware/auth.ts         vérification des jetons Digomis (JWKS)
 client/src/pages/            Accueil, Films/Séries, fiches, lecteur, recherche, bibliothèques

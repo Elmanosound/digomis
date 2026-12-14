@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, CheckCheck, Film, ListChecks, ListOrdered, Pencil, Play, Star, Trash2, Tv, Wand2 } from 'lucide-react';
+import { Baby, Check, CheckCheck, Film, ListChecks, ListOrdered, Pencil, Play, Star, Trash2, Tv, Wand2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { FileRef, SeriesDetail } from '@digomis-videoclub/shared';
 import { useApi } from '../lib/hooks';
@@ -13,6 +13,8 @@ import { toggleAll } from '../components/FolderChecklist';
 import { RemoveDialog } from '../components/RemoveDialog';
 import { SelectionBar } from '../components/SelectionBar';
 import { SeriesDialog } from '../components/SeriesDialog';
+import { KidsDialog } from '../components/KidsDialog';
+import { ListButton } from '../components/ListButton';
 import { RenameDialog } from '../components/RenameDialog';
 import { ErrorState, Spinner } from '../components/Spinner';
 import { Page } from '../components/Layout';
@@ -26,7 +28,7 @@ export function SeriesDetailPage() {
   const navigate = useNavigate();
   // Organiser (admins) : choisir des épisodes pour les renuméroter, les déplacer ou en faire des films.
   const [selected, setSelected] = useState<Set<string> | null>(null);
-  const [dialog, setDialog] = useState<'series' | 'rename' | 'remove' | 'removeAll' | null>(null);
+  const [dialog, setDialog] = useState<'series' | 'rename' | 'remove' | 'removeAll' | 'kids' | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const refs = useMemo<FileRef[]>(() => [...(selected ?? [])].map((eid) => ({ kind: 'episode', id: eid })), [selected]);
@@ -103,6 +105,7 @@ export function SeriesDetailPage() {
                   {s.nextUp.title && <span className="max-w-48 truncate font-normal">· {s.nextUp.title}</span>}
                 </Link>
               )}
+              <ListButton kind="series" id={s.id} inList={s.inList} />
               {isAdmin && config.tmdbEnabled && (
                 <button className="btn-secondary" onClick={() => setMatching(true)}><Wand2 size={18} /> Corriger la fiche</button>
               )}
@@ -111,6 +114,7 @@ export function SeriesDetailPage() {
               <div className="-mx-3 mt-2 flex flex-wrap gap-x-1 text-sm">
                 <button className="btn-ghost" onClick={() => setDialog('rename')}><Pencil size={16} /> Renommer</button>
                 <button className="btn-ghost" onClick={() => setSelected((x) => (x ? null : new Set()))}><ListChecks size={16} /> Organiser les épisodes</button>
+                <button className="btn-ghost" onClick={() => setDialog('kids')}><Baby size={16} className={s.kidsAllowed ? 'text-sky-400' : ''} /> Enfants : {s.kidsAllowed ? 'autorisée' : 'non autorisée'}</button>
                 <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => setDialog('removeAll')}><Trash2 size={16} /> Retirer</button>
               </div>
             )}
@@ -211,6 +215,9 @@ export function SeriesDetailPage() {
             setSelected(null);
             reload();
           }} />
+      )}
+      {dialog === 'kids' && (
+        <KidsDialog what={`« ${s.title} », tous les épisodes`} seriesIds={[s.id]} onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />
       )}
       {dialog === 'series' && (
         <SeriesDialog files={refs} series={{ id: s.id, title: s.title }} onClose={() => setDialog(null)}

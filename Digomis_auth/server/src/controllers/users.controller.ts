@@ -7,7 +7,7 @@ import { passwordSchema, publicUser } from './auth.controller.js';
 
 // Gestion des comptes par un administrateur (portail Digomis).
 
-const roleSchema = z.enum(['admin', 'member']);
+const roleSchema = z.enum(['admin', 'member', 'child']);
 
 const createSchema = z.object({
   email: z.email('Email invalide').transform((s) => s.toLowerCase().trim()),
@@ -51,7 +51,7 @@ export async function updateUser(req: Request<{ id: string }>, res: Response) {
   const target = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!target) throw notFound('Utilisateur introuvable');
 
-  if (data.role === 'member' && target.role === 'admin') {
+  if (data.role && data.role !== 'admin' && target.role === 'admin') {
     const admins = await prisma.user.count({ where: { role: 'admin' } });
     if (admins <= 1) throw badRequest('Il doit rester au moins un administrateur');
   }

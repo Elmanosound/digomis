@@ -1,16 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Shield, Trash2, UserPlus } from 'lucide-react';
-import { api, type User } from '../api';
+import { Trash2, UserPlus } from 'lucide-react';
+import { ROLE_LABELS, api, type Role, type User } from '../api';
 import { useAuth } from '../auth';
 import { TopBar } from '../components/TopBar';
 import { ErrorBox } from '../components/AuthLayout';
 
-const empty = { firstName: '', lastName: '', email: '', password: '', role: 'member' as const };
+const empty = { firstName: '', lastName: '', email: '', password: '', role: 'member' as Role };
+
+const roleOptions = (Object.entries(ROLE_LABELS) as [Role, string][]).reverse().map(([value, label]) => <option key={value} value={value}>{label}</option>);
 
 export function UsersPage() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
-  const [form, setForm] = useState<{ firstName: string; lastName: string; email: string; password: string; role: 'admin' | 'member' }>(empty);
+  const [form, setForm] = useState(empty);
   const [error, setError] = useState<string | null>(null);
 
   const load = () => api<{ users: User[] }>('GET', '/users').then((r) => setUsers(r.users));
@@ -30,10 +32,11 @@ export function UsersPage() {
     }
   }
 
-  async function toggleRole(u: User) {
+  async function changeRole(u: User, role: Role) {
+    if (role === 'admin' && !confirm(`Donner à ${u.firstName} tous les droits d’administration ?`)) return;
     setError(null);
     try {
-      await api('PATCH', `/users/${u.id}`, { role: u.role === 'admin' ? 'member' : 'admin' });
+      await api('PATCH', `/users/${u.id}`, { role });
       await load();
     } catch (err) {
       setError((err as Error).message);
@@ -66,17 +69,17 @@ export function UsersPage() {
               <div className="min-w-0">
                 <p className="truncate font-medium">
                   {u.firstName} {u.lastName}
-                  {u.role === 'admin' && (
-                    <span className="ml-2 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-400">admin</span>
+                  {u.role !== 'member' && (
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${u.role === 'admin' ? 'bg-brand-500/15 text-brand-400' : 'bg-sky-500/15 text-sky-300'}`}>{ROLE_LABELS[u.role]}</span>
                   )}
                 </p>
                 <p className="truncate text-sm text-zinc-400">{u.email}</p>
               </div>
               {u.id !== me?.id && (
-                <div className="-ml-3 flex shrink-0 justify-between gap-1 sm:ml-0">
-                  <button className="btn-ghost text-sm" onClick={() => toggleRole(u)} title="Changer le rôle">
-                    <Shield size={16} /> {u.role === 'admin' ? 'Retirer admin' : 'Passer admin'}
-                  </button>
+                <div className="flex shrink-0 items-center justify-between gap-1">
+                  <select className="input w-auto py-2 text-sm" value={u.role} aria-label={`Type de compte de ${u.firstName}`} onChange={(e) => changeRole(u, e.target.value as Role)}>
+                    {roleOptions}
+                  </select>
                   <button className="btn-danger" onClick={() => remove(u)} title="Supprimer" aria-label={`Supprimer ${u.firstName}`}>
                     <Trash2 size={16} />
                   </button>
@@ -96,11 +99,13 @@ export function UsersPage() {
             onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <input className="input" type="password" placeholder="Mot de passe (8+ caractères)" minLength={8} required
             autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'admin' | 'member' })}>
-            <option value="member">Membre</option>
-            <option value="admin">Administrateur</option>
-          </select>
+          <select className="input" value={form.role} aria-label="Type de compte" onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>{roleOptions}</select>
           <button className="btn-primary">Créer le compte</button>
+          {form.role === 'child' && (
+            <p className="text-sm text-zinc-400 sm:col-span-2">
+              Dans le Videoclub, un compte enfant ne voit que les films et les séries autorisés par un administrateur. Les autres applis restent complètes, comme pour un membre.
+            </p>
+          )}
         </form>
       </main>
     </div>

@@ -26,6 +26,7 @@ export function toMovieSummary(m: Movie, progress?: WatchProgress | null): Movie
     rating: m.rating,
     genres: m.genres,
     matched: m.matched,
+    kidsAllowed: m.kidsAllowed,
     addedAt: m.addedAt.toISOString(),
     progress: toProgress(progress),
   };
@@ -36,6 +37,7 @@ export function toMovieDetail(
   progress: WatchProgress | null,
   subtitles: SubtitleTrack[],
   collections: MovieDetail['collections'] = [],
+  inList = false,
 ): MovieDetail {
   return {
     ...toMovieSummary(m, progress),
@@ -48,6 +50,7 @@ export function toMovieDetail(
     fileName: path.basename(m.filePath),
     fileSize: m.fileSize.toString(),
     subtitles,
+    inList,
     collections,
   };
 }
@@ -80,6 +83,7 @@ export function toSeriesSummary(
     rating: s.rating,
     genres: s.genres,
     matched: s.matched,
+    kidsAllowed: s.kidsAllowed,
     addedAt: s.addedAt.toISOString(),
     episodeCount: s._count?.episodes ?? s.episodes?.length ?? 0,
     seasonCount: seasons.size,

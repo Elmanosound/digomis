@@ -17,7 +17,7 @@ model User {
   passwordHash String
   firstName    String
   lastName     String
-  // "admin" | "member"
+  // "admin" | "member" | "child" (compte enfant : le Videoclub ne montre que ce qui est autorisé)
   role         String    @default("member")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

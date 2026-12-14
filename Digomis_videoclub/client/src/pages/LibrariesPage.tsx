@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronRight, Film, Folder, FolderOpen, FolderPlus, RefreshCw, Square, Trash2, Tv, Wand2, X, ArrowUp } from 'lucide-react';
+import { ChevronRight, Copy, Film, Folder, FolderMinus, FolderOpen, FolderPlus, RefreshCw, Square, Trash2, Tv, Undo2, Wand2, X, ArrowUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import type { BrowseResult, Library, LibraryType, ScanStatus } from '@digomis-videoclub/shared';
@@ -8,6 +8,7 @@ import { useApi } from '../lib/hooks';
 import { useSession } from '../lib/auth';
 import { formatDate } from '../lib/format';
 import { Page } from '../components/Layout';
+import { Modal } from '../components/Modal';
 import { ErrorState, Spinner } from '../components/Spinner';
 
 export function LibrariesPage() {
@@ -16,17 +17,19 @@ export function LibrariesPage() {
   const [status, setStatus] = useState<ScanStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [excluding, setExcluding] = useState<string | null>(null);
 
   // Suivi du scan en cours (rafraîchi toutes les 1,5 s tant qu'il tourne).
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
-    let wasRunning = false;
+    // Même un scan plus court que l'intervalle se repère à sa date de fin.
+    let finished: string | null | undefined;
     const poll = async () => {
       try {
         const s = await get<ScanStatus>('/admin/scan/status');
         setStatus(s);
-        if (wasRunning && !s.running) libs.reload();
-        wasRunning = s.running;
+        if (finished !== undefined && s.finishedAt && s.finishedAt !== finished) libs.reload();
+        finished = s.finishedAt;
         timer = setTimeout(poll, s.running ? 1500 : 5000);
       } catch {
         timer = setTimeout(poll, 5000);
@@ -54,6 +57,8 @@ export function LibrariesPage() {
     await api('DELETE', `/admin/libraries/${lib.id}`);
     libs.reload();
   }
+
+  const excludingLib = libs.data?.libraries.find((l) => l.id === excluding);
 
   return (
     <Page className="mx-auto max-w-4xl">
@@ -118,6 +123,7 @@ export function LibrariesPage() {
                     <Wand2 size={16} /> Identifier
                   </button>
                 )}
+                <button className="btn-ghost text-sm" onClick={() => setExcluding(lib.id)}><FolderMinus size={16} /> {lib.excluded.length ? `${lib.excluded.length} exclu${lib.excluded.length > 1 ? 's' : ''}` : 'Exclure'}</button>
                 <button className="btn-ghost text-sm" disabled={status?.running} onClick={() => scan(lib.id)}><RefreshCw size={16} /> Scanner</button>
                 <button className="btn-ghost text-red-400 hover:bg-red-500/10" onClick={() => remove(lib)} title="Retirer" aria-label="Retirer"><Trash2 size={16} /></button>
               </div>
@@ -126,6 +132,18 @@ export function LibrariesPage() {
         })}
       </div>
 
+      {(libs.data?.libraries.length ?? 0) > 0 && (
+        <Link to="/admin/duplicates" className="card mt-3 flex items-center gap-4 p-4 hover:border-zinc-700 sm:p-5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400"><Copy size={22} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Doublons</span>
+            <span className="block text-sm text-zinc-400">Repérer les vidéos présentes en plusieurs exemplaires</span>
+          </span>
+          <ChevronRight size={18} className="text-zinc-600" />
+        </Link>
+      )}
+
+      {excludingLib && <ExcludedModal library={excludingLib} onClose={() => setExcluding(null)} onChange={libs.reload} />}
       {adding && <AddLibraryModal onClose={() => setAdding(false)} onAdded={() => { setAdding(false); libs.reload(); }} />}
     </Page>
   );
@@ -255,7 +273,82 @@ function AddLibraryModal({ onClose, onAdded }: { onClose: () => void; onAdded: (
   );
 }
 
-function FolderBrowser({ initial, onPick }: { initial: string; onPick: (path: string) => void }) {
+/** Dossiers d'une bibliothèque que les scans ne doivent pas parcourir. */
+function ExcludedModal({ library, onClose, onChange }: { library: Library; onClose: () => void; onChange: () => void }) {
+  const [browsing, setBrowsing] = useState(library.excluded.length === 0);
+  const [picked, setPicked] = useState<{ path: string; count: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pick = (path: string) => run(async () => {
+    const { count } = await get<{ count: number }>(`/admin/libraries/${library.id}/excluded/preview?path=${encodeURIComponent(path)}`);
+    setPicked({ path, count });
+  });
+  const exclude = () => run(async () => {
+    await api('POST', `/admin/libraries/${library.id}/excluded`, { path: picked!.path });
+    setPicked(null);
+    setBrowsing(false);
+    onChange();
+  });
+  const restore = (id: string) => run(async () => {
+    await api('DELETE', `/admin/excluded/${id}`);
+    onChange();
+  });
+
+  return (
+    <Modal title={`Dossiers exclus de « ${library.name} »`} onClose={onClose}>
+      <p className="text-sm text-zinc-400">Les scans ne parcourent pas ces dossiers, et leurs vidéos ne sont pas dans le Videoclub. Rien ne change sur le disque.</p>
+      {library.excluded.length > 0 && (
+        <ul className="mt-4 divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+          {library.excluded.map((e) => (
+            <li key={e.id} className="flex items-center gap-2 py-1 pl-3 pr-1">
+              <FolderMinus size={16} className="shrink-0 text-zinc-500" />
+              <span className="min-w-0 flex-1 break-words text-sm">{e.folder.replaceAll('\\', '/')}</span>
+              <button className="btn-ghost shrink-0 text-sm" disabled={busy} onClick={() => restore(e.id)}><Undo2 size={14} /> Remettre</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+      {picked ? (
+        <div className="mt-4 rounded-xl border border-zinc-800 p-4">
+          <p className="break-all font-mono text-xs text-zinc-400">{picked.path}</p>
+          <p className="mt-2 text-sm">
+            {picked.count === 0 ? 'Aucune vidéo de ce dossier n’est dans le Videoclub pour l’instant.'
+              : `${picked.count} vidéo${picked.count > 1 ? 's quitteront' : ' quittera'} le Videoclub, avec ${picked.count > 1 ? 'leurs' : 'ses'} positions de lecture et ${picked.count > 1 ? 'leur' : 'son'} classement.`}
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button className="btn-ghost" onClick={() => setPicked(null)}>Annuler</button>
+            <button className="btn-primary" disabled={busy} onClick={exclude}><FolderMinus size={16} /> Exclure</button>
+          </div>
+        </div>
+      ) : browsing ? (
+        <FolderBrowser initial={library.path} root={library.path} pickLabel="Exclure ce dossier" onPick={pick} />
+      ) : (
+        <button className="btn-secondary mt-4 w-full" onClick={() => setBrowsing(true)}><FolderMinus size={16} /> Exclure un dossier</button>
+      )}
+    </Modal>
+  );
+}
+
+function FolderBrowser({ initial, root, pickLabel = 'Choisir ce dossier', onPick }: {
+  initial: string;
+  /** Présent : on ne peut ni remonter au-dessus, ni choisir ce dossier lui-même. */
+  root?: string;
+  pickLabel?: string;
+  onPick: (path: string) => void;
+}) {
   const [current, setCurrent] = useState<string>(initial);
   const [data, setData] = useState<BrowseResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -274,11 +367,11 @@ function FolderBrowser({ initial, onPick }: { initial: string; onPick: (path: st
     <div className="mt-3 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800 px-3 py-2">
         <p className="truncate font-mono text-xs text-zinc-400">{data?.path ?? 'Racines'}</p>
-        {data?.path && <button type="button" className="btn-primary px-3 py-1 text-xs" onClick={() => onPick(data.path!)}>Choisir ce dossier</button>}
+        {data?.path && data.path !== root && <button type="button" className="btn-primary shrink-0 px-3 py-1 text-xs" onClick={() => onPick(data.path!)}>{pickLabel}</button>}
       </div>
       {error && <p className="px-3 py-2 text-xs text-red-400">{error}</p>}
       <ul className="max-h-60 overflow-y-auto py-1 text-sm">
-        {data?.path && (
+        {data?.path && data.path !== root && (
           <li>
             <button type="button" className="flex w-full items-center gap-2 px-3 py-2 touch:py-3 text-zinc-400 hover:bg-zinc-900" onClick={() => setCurrent(data.parent ?? '')}>
               <ArrowUp size={14} /> Dossier parent

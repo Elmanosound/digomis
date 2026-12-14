@@ -10,6 +10,7 @@ import { env, tmdbEnabled } from '../config/env.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
 import { isAllowedMediaPath } from '../utils/paths.js';
 import { forgetLibrary, getScanStatus, startScan, stopScan } from '../services/scanner.js';
+import { countFilesIn, excludeFolder, includeFolder } from '../services/exclusions.js';
 import { deleteLibrary } from '../services/organize.js';
 import { matchMovie, matchSeries } from '../services/metadata.js';
 import { searchMovies, searchSeries } from '../services/tmdb.js';
@@ -27,7 +28,7 @@ async function assertDirectory(p: string) {
 router.get('/libraries', async (_req, res) => {
   const libs = await prisma.library.findMany({
     orderBy: { createdAt: 'asc' },
-    include: { _count: { select: { movies: true, series: true, unsorted: true, ignored: true } } },
+    include: { excluded: { orderBy: { path: 'asc' } }, _count: { select: { movies: true, series: true, unsorted: true, ignored: true } } },
   });
   const unmatched = await Promise.all(
     libs.map(async (l) => {
@@ -47,6 +48,7 @@ router.get('/libraries', async (_req, res) => {
     unmatchedCount: unmatched[i],
     unsortedCount: l._count.unsorted,
     ignoredCount: l._count.ignored,
+    excluded: l.excluded.map((e) => ({ id: e.id, folder: path.relative(l.path, e.path) })),
   }));
   res.json({ libraries: body });
 });
@@ -84,6 +86,25 @@ router.delete('/libraries/:id', async (req, res) => {
   // Supprime seulement l'index du Videoclub : les fichiers du NAS ne sont jamais touchés.
   if (!(await deleteLibrary(req.params.id))) throw notFound('Bibliothèque introuvable');
   forgetLibrary(req.params.id);
+  res.status(204).end();
+});
+
+// ── Dossiers exclus ──────────────────────────────────────────
+const folderPath = z.string().trim().min(1, 'Chemin requis').refine(path.isAbsolute, 'Le chemin doit être absolu').transform((p) => path.resolve(p));
+
+router.get('/libraries/:id/excluded/preview', async (req, res) => {
+  const { path: folder } = z.object({ path: folderPath }).parse(req.query);
+  res.json({ count: await countFilesIn(req.params.id, folder) });
+});
+
+router.post('/libraries/:id/excluded', async (req, res) => {
+  const { path: folder } = z.object({ path: folderPath }).parse(req.body);
+  res.status(201).json({ removed: await excludeFolder(req.params.id, folder) });
+});
+
+router.delete('/excluded/:id', async (req, res) => {
+  // Le scan remet au catalogue ce que contient le dossier.
+  startScan({ libraryId: await includeFolder(req.params.id) });
   res.status(204).end();
 });
 

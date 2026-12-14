@@ -19,7 +19,7 @@ export function SelectionBar({ count, onCancel, onRemove, children }: {
           {onRemove && (
             <button type="button" className="btn-ghost text-red-400 hover:bg-red-500/10" disabled={!count} onClick={onRemove}><Trash2 size={16} /> Retirer</button>
           )}
-          {children && <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">{children}</div>}
+          {children && <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:px-2 max-sm:[&>*]:text-sm">{children}</div>}
         </div>
       </div>
     </>

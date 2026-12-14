@@ -1,8 +1,9 @@
 // Consultation du catalogue : accueil, films, séries, recherche.
 import { Router } from 'express';
 import { z } from 'zod';
-import type { CollectionDetail, ContinueItem, HomeData, Paginated, MovieSummary, SeriesDetail, SeriesSummary } from '@digomis-videoclub/shared';
+import type { CollectionDetail, ListItem, ContinueItem, HomeData, Paginated, MovieSummary, SeriesDetail, SeriesSummary } from '@digomis-videoclub/shared';
 import { prisma } from '../config/db.js';
+import { viaMovie, viaSeries, visibleTo, type AuthUser } from '../middleware/auth.js';
 import { notFound } from '../utils/errors.js';
 import { findSubtitleFiles } from '../services/subtitles.js';
 import {
@@ -21,6 +22,8 @@ const router = Router();
 const listQuery = z.object({
   search: z.string().trim().max(100).optional(),
   genre: z.string().trim().max(60).optional(),
+  // Films autorisés (1) ou non (0) aux comptes enfants.
+  kids: z.enum(['0', '1']).optional(),
   sort: z.enum(['added', 'title', 'year', 'rating']).default('added'),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(60),
@@ -39,32 +42,83 @@ function orderBy(sort: string) {
   }
 }
 
-const withPosters = {
-  movies: { orderBy: { position: 'asc' as const }, select: { movie: { select: { posterPath: true, backdropPath: true } } } },
-};
+/** Films d'une collection (affiches seulement) ; une collection sans film visible n'existe pas pour un enfant. */
+const withPosters = (user: AuthUser) => ({
+  movies: { where: viaMovie(user), orderBy: { position: 'asc' as const }, select: { movie: { select: { posterPath: true, backdropPath: true } } } },
+});
+
+const filters = (q: z.infer<typeof listQuery>, user: AuthUser) => ({
+  ...(q.search
+    ? { OR: [{ title: { contains: q.search, mode: 'insensitive' as const } }, { originalTitle: { contains: q.search, mode: 'insensitive' as const } }] }
+    : {}),
+  ...(q.genre ? { genres: { has: q.genre } } : {}),
+  ...(q.kids ? { kidsAllowed: q.kids === '1' } : {}),
+  ...visibleTo(user), // en dernier : l'emporte sur le filtre
+});
+
+// ── Ma liste ─────────────────────────────────────────────────
+async function myList(user: AuthUser): Promise<ListItem[]> {
+  const userId = user.id;
+  const rows = await prisma.listEntry.findMany({
+    where: { userId, ...(user.isChild ? { OR: [viaMovie(user), viaSeries(user)] } : {}) },
+    orderBy: { addedAt: 'desc' },
+    include: {
+      movie: { include: { progress: { where: { userId } } } },
+      series: { include: { episodes: { select: { seasonNumber: true } } } },
+    },
+  });
+  return rows.flatMap((r): ListItem[] => {
+    if (r.movie) return [{ kind: 'movie', ...toMovieSummary(r.movie, r.movie.progress[0]) }];
+    return r.series ? [{ kind: 'series', ...toSeriesSummary(r.series) }] : [];
+  });
+}
+
+router.get('/list', async (req, res) => {
+  res.json({ items: await myList(req.user!) });
+});
+
+router.put('/list/:kind/:id', async (req, res) => {
+  const { kind, id } = z.object({ kind: z.enum(['movie', 'series']), id: z.uuid() }).parse(req.params);
+  const { listed } = z.object({ listed: z.boolean() }).parse(req.body);
+  const userId = req.user!.id;
+  const where = { id, ...visibleTo(req.user!) };
+  const key = kind === 'movie' ? { movieId: id } : { seriesId: id };
+  if (!listed) await prisma.listEntry.deleteMany({ where: { userId, ...key } });
+  else {
+    const found = kind === 'movie' ? await prisma.movie.findFirst({ where }) : await prisma.series.findFirst({ where });
+    if (!found) throw notFound(kind === 'movie' ? 'Film introuvable' : 'Série introuvable');
+    await prisma.listEntry.createMany({ data: { userId, ...key }, skipDuplicates: true });
+  }
+  res.status(204).end();
+});
 
 // ── Accueil ──────────────────────────────────────────────────
 router.get('/home', async (req, res) => {
-  const userId = req.user!.id;
+  const user = req.user!;
+  const userId = user.id;
+  const visible = visibleTo(user);
 
-  const [progress, recentMovies, recentSeries, collections] = await Promise.all([
+  const [progress, recentMovies, recentSeries, collections, list] = await Promise.all([
     prisma.watchProgress.findMany({
-      where: { userId, completed: false, position: { gt: 15 } },
+      where: { userId, completed: false, position: { gt: 15 }, ...(user.isChild ? { OR: [viaMovie(user), { episode: viaSeries(user) }] } : {}) },
       orderBy: { updatedAt: 'desc' },
       take: 12,
       include: { movie: true, episode: { include: { series: true } } },
     }),
     prisma.movie.findMany({
+      where: visible,
       orderBy: { addedAt: 'desc' },
       take: 18,
       include: { progress: { where: { userId } } },
     }),
     prisma.series.findMany({
+      where: visible,
       orderBy: { updatedAt: 'desc' },
       take: 18,
       include: { episodes: { select: { seasonNumber: true } } },
     }),
-    prisma.collection.findMany({ where: { movies: { some: {} } }, orderBy: { updatedAt: 'desc' }, take: 18, include: withPosters }),
+    prisma.collection.findMany({ where: { movies: { some: viaMovie(user) } }, orderBy: { updatedAt: 'desc' }, take: 18, include: withPosters(user) }),
+    myList(user),
   ]);
 
   const continueWatching: ContinueItem[] = progress.flatMap((p): ContinueItem[] => {
@@ -101,6 +155,7 @@ router.get('/home', async (req, res) => {
   const data: HomeData = {
     featured: pick ? toMovieDetail(pick, pick.progress[0] ?? null, []) : null,
     continueWatching,
+    myList: list.slice(0, 18),
     recentMovies: recentMovies.map((m) => toMovieSummary(m, m.progress[0])),
     recentSeries: recentSeries.map(toSeriesSummary),
     collections: collections.map(toCollectionSummary),
@@ -111,10 +166,7 @@ router.get('/home', async (req, res) => {
 // ── Films ────────────────────────────────────────────────────
 router.get('/movies', async (req, res) => {
   const q = listQuery.parse(req.query);
-  const where: Prisma.MovieWhereInput = {
-    ...(q.search ? { OR: [{ title: { contains: q.search, mode: 'insensitive' } }, { originalTitle: { contains: q.search, mode: 'insensitive' } }] } : {}),
-    ...(q.genre ? { genres: { has: q.genre } } : {}),
-  };
+  const where: Prisma.MovieWhereInput = filters(q, req.user!);
   const [total, movies] = await Promise.all([
     prisma.movie.count({ where }),
     prisma.movie.findMany({
@@ -135,25 +187,23 @@ router.get('/movies', async (req, res) => {
 });
 
 router.get('/movies/:id', async (req, res) => {
-  const movie = await prisma.movie.findUnique({
-    where: { id: req.params.id },
+  const movie = await prisma.movie.findFirst({
+    where: { id: req.params.id, ...visibleTo(req.user!) },
     include: {
       progress: { where: { userId: req.user!.id } },
+      listedBy: { where: { userId: req.user!.id } },
       collections: { select: { collection: { select: { id: true, title: true } } }, orderBy: { collection: { sortTitle: 'asc' } } },
     },
   });
   if (!movie) throw notFound('Film introuvable');
   const subs = await findSubtitleFiles(movie.filePath);
-  res.json(toMovieDetail(movie, movie.progress[0] ?? null, subs.map((s) => s.track), movie.collections.map((c) => c.collection)));
+  res.json(toMovieDetail(movie, movie.progress[0] ?? null, subs.map((s) => s.track), movie.collections.map((c) => c.collection), movie.listedBy.length > 0));
 });
 
 // ── Séries ───────────────────────────────────────────────────
 router.get('/series', async (req, res) => {
   const q = listQuery.parse(req.query);
-  const where: Prisma.SeriesWhereInput = {
-    ...(q.search ? { OR: [{ title: { contains: q.search, mode: 'insensitive' } }, { originalTitle: { contains: q.search, mode: 'insensitive' } }] } : {}),
-    ...(q.genre ? { genres: { has: q.genre } } : {}),
-  };
+  const where: Prisma.SeriesWhereInput = filters(q, req.user!);
   const [total, series] = await Promise.all([
     prisma.series.count({ where }),
     prisma.series.findMany({
@@ -169,9 +219,10 @@ router.get('/series', async (req, res) => {
 });
 
 router.get('/series/:id', async (req, res) => {
-  const series = await prisma.series.findUnique({
-    where: { id: req.params.id },
+  const series = await prisma.series.findFirst({
+    where: { id: req.params.id, ...visibleTo(req.user!) },
     include: {
+      listedBy: { where: { userId: req.user!.id } },
       episodes: {
         orderBy: [{ seasonNumber: 'asc' }, { episodeNumber: 'asc' }],
         include: { progress: { where: { userId: req.user!.id } } },
@@ -211,13 +262,19 @@ router.get('/series/:id', async (req, res) => {
     nextUp: next
       ? { id: next.id, seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber, title: next.title }
       : null,
+    inList: series.listedBy.length > 0,
   };
   res.json(body);
 });
 
 // ── Collections ──────────────────────────────────────────────
-router.get('/collections', async (_req, res) => {
-  const collections = await prisma.collection.findMany({ orderBy: { sortTitle: 'asc' }, include: withPosters });
+router.get('/collections', async (req, res) => {
+  const user = req.user!;
+  const collections = await prisma.collection.findMany({
+    where: user.isChild ? { movies: { some: viaMovie(user) } } : {},
+    orderBy: { sortTitle: 'asc' },
+    include: withPosters(user),
+  });
   res.json({ collections: collections.map(toCollectionSummary) });
 });
 
@@ -226,12 +283,13 @@ router.get('/collections/:id', async (req, res) => {
     where: { id: req.params.id },
     include: {
       movies: {
+        where: viaMovie(req.user!),
         orderBy: { position: 'asc' },
         include: { movie: { include: { progress: { where: { userId: req.user!.id } } } } },
       },
     },
   });
-  if (!c) throw notFound('Collection introuvable');
+  if (!c || (req.user!.isChild && !c.movies.length)) throw notFound('Collection introuvable');
   const body: CollectionDetail = {
     ...toCollectionSummary(c),
     overview: c.overview,
@@ -241,10 +299,11 @@ router.get('/collections/:id', async (req, res) => {
 });
 
 // ── Genres (filtres) ─────────────────────────────────────────
-router.get('/genres', async (_req, res) => {
+router.get('/genres', async (req, res) => {
+  const where = visibleTo(req.user!);
   const [movies, series] = await Promise.all([
-    prisma.movie.findMany({ select: { genres: true } }),
-    prisma.series.findMany({ select: { genres: true } }),
+    prisma.movie.findMany({ where, select: { genres: true } }),
+    prisma.series.findMany({ where, select: { genres: true } }),
   ]);
   const count = (rows: { genres: string[] }[]) =>
     [...new Set(rows.flatMap((r) => r.genres))].sort((a, b) => a.localeCompare(b, 'fr'));

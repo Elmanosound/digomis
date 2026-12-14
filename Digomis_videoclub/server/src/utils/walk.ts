@@ -14,6 +14,8 @@ export interface FoundFile {
 
 export interface WalkOptions {
   accept: (fileName: string) => boolean;
+  /** Dossiers à ne pas parcourir. */
+  skip?: (dir: string) => boolean;
   /** Appelé avant chaque dossier ; lève une erreur pour tout arrêter. */
   onFolder?: (dir: string, found: number) => void;
 }
@@ -24,7 +26,7 @@ export interface WalkResult {
   unreadable: { path: string; reason: string }[];
 }
 
-export async function walk(root: string, { accept, onFolder }: WalkOptions): Promise<WalkResult> {
+export async function walk(root: string, { accept, skip, onFolder }: WalkOptions): Promise<WalkResult> {
   const result: WalkResult = { files: [], unreadable: [] };
   const pending = [root];
   for (let dir = pending.pop(); dir !== undefined; dir = pending.pop()) {
@@ -42,7 +44,7 @@ export async function walk(root: string, { accept, onFolder }: WalkOptions): Pro
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!SKIP_DIRS.test(entry.name)) subdirs.push(full);
+        if (!SKIP_DIRS.test(entry.name) && !skip?.(full)) subdirs.push(full);
       } else if (entry.isFile() && !entry.name.startsWith('.') && accept(entry.name)) {
         try {
           const st = await fs.stat(full);

@@ -7,6 +7,8 @@ interface Session {
   user: CurrentUser;
   config: AppConfig;
   isAdmin: boolean;
+  /** Compte enfant : le serveur ne lui montre que ce qui est autorisé. */
+  isChild: boolean;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -26,7 +28,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       try {
         const { user } = await refreshSession();
-        setSession({ user, config, isAdmin: user.role === 'admin' });
+        setSession({ user, config, isAdmin: user.role === 'admin', isChild: user.role === 'child' });
       } catch (err) {
         // 401 → pas (ou plus) de session : on part se connecter.
         // Autre erreur → l'auth est injoignable, on l'affiche.

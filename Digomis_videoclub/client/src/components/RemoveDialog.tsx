@@ -8,12 +8,14 @@ import { Modal, ModalActions } from './Modal';
 const BATCH = 500;
 
 /** Retire des éléments du catalogue ; leurs fichiers restent sur le disque. */
-export function RemoveDialog({ title, files = [], seriesIds = [], onClose, onDone }: {
+export function RemoveDialog({ title, files = [], seriesIds = [], warning, onClose, onDone }: {
   /** Ex. « Retirer 3 films du Videoclub ? » */
   title: string;
   files?: FileRef[];
   /** Séries entières. */
   seriesIds?: string[];
+  /** Mise en garde propre à la page. */
+  warning?: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -36,11 +38,12 @@ export function RemoveDialog({ title, files = [], seriesIds = [], onClose, onDon
   return (
     <Modal title="Retirer du Videoclub" onClose={onClose}>
       <p className="break-words font-medium">{title}</p>
+      {warning && <p className="mt-3 text-sm text-amber-400">{warning}</p>}
       <p className="mt-3 text-sm text-zinc-300">
         Les fichiers restent sur le disque, et les prochains scans ne les remettront pas. Vous pourrez les retrouver dans
         « Bibliothèques », sous « retirés ».
       </p>
-      <p className="mt-2 text-sm text-zinc-400">Les positions de lecture, les collections et le classement à la main de ces éléments seront oubliés.</p>
+      <p className="mt-2 text-sm text-zinc-400">Les positions de lecture, « Ma liste », les collections, l’autorisation pour les enfants et le classement à la main de ces éléments seront oubliés.</p>
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
       <ModalActions onClose={onClose}>
         <button type="button" className="btn-primary" autoFocus disabled={busy} onClick={remove}><Trash2 size={16} /> {busy ? 'Retrait…' : 'Retirer'}</button>

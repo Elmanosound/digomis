@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Clapperboard, FolderCog, Home, Layers, LayoutGrid, LogOut, Search, Play, Tv } from 'lucide-react';
+import { Bookmark, Clapperboard, FolderCog, Home, Layers, LayoutGrid, LogOut, Search, Play, Tv } from 'lucide-react';
 import clsx from 'clsx';
 import { useSession } from '../lib/auth';
 import { logout } from '../lib/api';
@@ -69,6 +69,7 @@ export function Layout() {
             <NavLink to="/movies" className={link}>Films</NavLink>
             <NavLink to="/series" className={link}>Séries</NavLink>
             <NavLink to="/collections" className={link}>Collections</NavLink>
+            <NavLink to="/list" className={link}>Ma liste</NavLink>
           </nav>
 
           <form onSubmit={onSearch} className="ml-auto hidden max-w-xs flex-1 md:block">
@@ -97,6 +98,9 @@ export function Layout() {
                   <p className="truncate font-medium">{user.firstName} {user.lastName}</p>
                   <p className="truncate text-xs text-zinc-500">{user.email}</p>
                 </div>
+                <Link to="/list" className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-300 hover:bg-zinc-800">
+                  <Bookmark size={16} /> Ma liste
+                </Link>
                 {isAdmin && (
                   <Link to="/admin/libraries" className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-300 hover:bg-zinc-800">
                     <FolderCog size={16} /> Bibliothèques
