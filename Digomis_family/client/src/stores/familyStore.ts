@@ -13,6 +13,8 @@ interface FamilyState {
   createFamily: (data: { name: string; type: string }) => Promise<void>;
   inviteMember: (familyId: string, email: string, role: string) => Promise<{
     invitation: { id: string; token: string; email: string; expiresAt: string };
+    /** Lien à partager (adresse Tailscale si l'accès à distance est actif). */
+    link?: string;
     /** Envoyée aussi par e-mail (boîte configurée sur le serveur). */
     emailSent: boolean;
     emailError: string | null;

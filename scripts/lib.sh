@@ -160,6 +160,15 @@ write_env_files() {
   [[ -n "$cloud_secret" ]] || cloud_secret="$(openssl rand -hex 32)"
   # Partagé par l'auth, le Videoclub et Family pour envoyer des notifications.
   notify_secret="$(env_get "$auth_env" NOTIFY_SECRET)"
+  # Accès à distance actif : les liens envoyés (invitations Family) prennent l'adresse
+  # Tailscale, qui marche à la maison comme dehors. L'adresse de la maison, elle, ne répond
+  # pas par Tailscale.
+  local family_remote=""
+  if command -v tailscale >/dev/null && command -v node >/dev/null && [[ "$(serve_owner "$(https_port 4400)")" == "ours" ]]; then
+    local ts_name
+    ts_name="$(ts_info name)"
+    [[ -z "$ts_name" ]] || family_remote="https://${ts_name}:$(https_port 4400)"
+  fi
   [[ -n "$notify_secret" ]] || notify_secret="$(openssl rand -hex 32)"
   mkdir -p "$CLOUD_STORAGE_DIR"
   chown "$APP_USER:$APP_USER" "$CLOUD_STORAGE_DIR"
@@ -234,6 +243,7 @@ DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_family
 AUTH_PORT=4000
 AUTH_INTERNAL_URL=http://localhost:4000
 PUBLIC_HOST=${PUBLIC_HOST:-}
+REMOTE_URL=${family_remote}
 NOTIFY_SECRET=${notify_secret}
 LM_STUDIO_URL=${LM_STUDIO_URL:-}
 LM_STUDIO_MODEL=${LM_STUDIO_MODEL:-}

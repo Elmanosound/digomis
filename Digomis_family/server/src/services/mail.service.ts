@@ -44,6 +44,9 @@ export interface InvitationMail {
   expiresAt: Date;
 }
 
+/** Lien par Tailscale : l'appli Tailscale doit être active pour l'ouvrir. */
+const remote = (link: string) => /^https:\/\/[^/]+\.ts\.net[:/]/.test(link);
+
 export function invitationMessage(m: InvitationMail) {
   const subject = `${m.inviter} vous invite à rejoindre « ${m.family} »`;
   const text = [
@@ -55,6 +58,7 @@ export function invitationMessage(m: InvitationMail) {
     m.link,
     '',
     `Il faut un compte Digomis à cette adresse e-mail. Si vous n’en avez pas encore, demandez-le à ${m.inviter}.`,
+    ...(remote(m.link) ? ['', 'Le lien s’ouvre avec Tailscale activé sur votre téléphone ou ordinateur, connecté au réseau de la famille.'] : []),
   ].join('\n');
   const html = `<!doctype html>
 <html lang="fr"><body style="margin:0;padding:24px;background:#f3f4f6;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#111827">
@@ -64,7 +68,8 @@ export function invitationMessage(m: InvitationMail) {
     <p style="margin:0 0 24px"><a href="${escape(m.link)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">Rejoindre « ${escape(m.family)} »</a></p>
     <p style="margin:0 0 8px;font-size:13px;color:#4b5563">Lien valable jusqu’au ${escape(dateFr(m.expiresAt))}. S’il ne s’ouvre pas, copiez cette adresse :</p>
     <p style="margin:0 0 20px;font-size:13px;word-break:break-all"><a href="${escape(m.link)}" style="color:#2563eb">${escape(m.link)}</a></p>
-    <p style="margin:0;font-size:13px;color:#4b5563">Il faut un compte Digomis à cette adresse e-mail. Si vous n’en avez pas encore, demandez-le à ${escape(m.inviter)}.</p>
+    <p style="margin:0;font-size:13px;color:#4b5563">Il faut un compte Digomis à cette adresse e-mail. Si vous n’en avez pas encore, demandez-le à ${escape(m.inviter)}.</p>${remote(m.link) ? `
+    <p style="margin:12px 0 0;font-size:13px;color:#4b5563">Le lien s’ouvre avec Tailscale activé sur votre téléphone ou ordinateur, connecté au réseau de la famille.</p>` : ''}
   </div>
 </body></html>`;
   return { subject, text, html };

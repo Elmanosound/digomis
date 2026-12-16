@@ -43,6 +43,10 @@ export const env = {
   // Secret commun avec Digomis Auth pour envoyer des notifications (vide : aucune).
   NOTIFY_SECRET: process.env.NOTIFY_SECRET || '',
 
+  // Adresse HTTPS de Family par Tailscale (https://<nom>.ts.net:8400), écrite par les scripts
+  // quand l'accès à distance est actif : les liens d'invitation l'utilisent toujours.
+  REMOTE_URL: trimSlash(process.env.REMOTE_URL || ''),
+
   // ── E-mails d'invitation (facultatif) ───────────────────────────────────────
   // Boîte d'envoi : une adresse Gmail et son « mot de passe d'application », ou un autre SMTP.
   MAIL_USER: process.env.MAIL_USER || '',

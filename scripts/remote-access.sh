@@ -31,6 +31,13 @@ detect_app_user
 load_conf
 
 # Enregistre l'adresse publique des liens (vide = aucune) et relance le Cloud.
+# Family met l'adresse Tailscale dans ses liens d'invitation dès que l'accès à distance est actif.
+refresh_family_links() {
+  write_env_files
+  systemctl restart digomis-family
+  wait_health 4400 digomis-family || true
+}
+
 set_public_share_url() {
   set_conf PUBLIC_SHARE_URL "$1"
   load_conf
@@ -114,6 +121,7 @@ on)
     tailscale serve --bg --yes --https="$(https_port "$port")" "http://127.0.0.1:${port}"
     log "$name publié"
   done
+  refresh_family_links
   if check_https 443 /health; then
     log "https://$TS_NAME répond"
   else
@@ -161,6 +169,7 @@ status)
 off)
   remote_off
   [[ -z "$PUBLIC_SHARE_URL" ]] || set_public_share_url ""
+  refresh_family_links
   log "Accès à distance coupé. Digomis reste accessible à la maison."
   echo "  Tailscale reste installé et connecté. Pour le déconnecter aussi : sudo tailscale down"
   ;;

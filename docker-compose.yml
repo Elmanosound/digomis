@@ -156,6 +156,8 @@ services:
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-465}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Digomis Family}
+      # Adresse HTTPS de Family à mettre dans les invitations (accès à distance), ex. https://digomis.xxx.ts.net:8400
+      REMOTE_URL: ${FAMILY_REMOTE_URL:-}
     volumes:
       # Justificatifs (et anciennes photos) envoyés par la famille.
       - family_uploads:/app/server/uploads

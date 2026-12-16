@@ -89,8 +89,8 @@ export function FamilySettingsPage() {
     if (!activeFamily || !email.trim()) return;
     setInviting(true);
     try {
-      const { invitation, emailSent, emailError } = await inviteMember(activeFamily._id, email.trim(), 'member');
-      const link = `${shareableOrigin()}/invite/${invitation.token}`;
+      const { invitation, link: sharedLink, emailSent, emailError } = await inviteMember(activeFamily._id, email.trim(), 'member');
+      const link = sharedLink ?? `${shareableOrigin()}/invite/${invitation.token}`;
       setInvitationLink(link);
       setInvitationExpiry(invitation.expiresAt);
       setInvitationMail({ to: invitation.email, sent: emailSent, error: emailError });

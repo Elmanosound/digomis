@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { env } from '../config/env.js';
 import { z } from 'zod';
 import { mailEnabled, sendInvitation } from '../services/mail.service.js';
 import { lanHost } from '../utils/lan.js';
@@ -138,17 +139,18 @@ export async function inviteMember(req: Request, res: Response, next: NextFuncti
       prisma.family.findUnique({ where: { id: familyId }, select: { name: true } }),
       prisma.user.findUnique({ where: { id: req.user!.id }, select: { firstName: true, lastName: true } }),
     ]);
+    const link = `${invitationOrigin(req, origin)}/invite/${token}`;
     const mail = mailEnabled()
       ? await sendInvitation({
           to: email,
           inviter: [inviter?.firstName, inviter?.lastName].filter(Boolean).join(' ') || 'Un membre de la famille',
           family: family?.name ?? 'Family',
-          link: `${invitationOrigin(req, origin)}/invite/${token}`,
+          link,
           expiresAt,
         })
       : null;
 
-    res.status(201).json({ invitation, emailSent: mail?.sent ?? false, emailError: mail && !mail.sent ? mail.reason : null });
+    res.status(201).json({ invitation, link, emailSent: mail?.sent ?? false, emailError: mail && !mail.sent ? mail.reason : null });
   } catch (error) {
     next(error);
   }
@@ -166,6 +168,8 @@ const inviteSchema = z.object({
  * c'est bien ce serveur : sinon, n'importe quel lien partirait de la boîte de la famille.
  */
 function invitationOrigin(req: Request, origin: string | undefined): string {
+  // Accès à distance actif : l'adresse Tailscale marche partout, celle de la maison seulement chez soi.
+  if (env.REMOTE_URL) return env.REMOTE_URL;
   const own = `${req.protocol}://${req.get('host')}`;
   if (!origin) return own;
   try {

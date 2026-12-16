@@ -116,6 +116,12 @@ par e-mail depuis votre adresse Gmail :
 3. `cd /opt/digomis && sudo bash scripts/update-zorin.sh`, puis vérifiez le journal :
    `sudo journalctl -u digomis-family -n 30 | grep -i e-mail` doit afficher « E-mails d'invitation prêts ».
 
+Une fois l'accès à distance activé ([acces-distance.md](acces-distance.md)), le lien des invitations
+utilise toujours l'adresse `https://…ts.net`, quelle que soit l'adresse d'où vous invitez : il
+s'ouvre à la maison comme dehors, avec Tailscale actif sur l'appareil de la personne invitée. Si
+l'accès à distance a été activé avant cette version, relancez `update-zorin.sh` (ou
+`remote-access.sh on`) pour que Family le sache.
+
 Les e-mails partent de votre boîte : ils apparaissent dans ses « Messages envoyés ». Pour couper
 l'accès plus tard, supprimez ce mot de passe d'application chez Google. Un autre fournisseur marche
 aussi : réglez `MAIL_HOST` et `MAIL_PORT` (465 en SSL, 587 en STARTTLS).
