@@ -5,6 +5,7 @@ import {
 } from '../controllers/family.controller.js';
 import { protect } from '../middleware/auth.middleware.js';
 import { requireFamilyMember, requireFamilyAdmin } from '../middleware/family.middleware.js';
+import { inviteLimiter } from '../middleware/rate-limit.middleware.js';
 
 const router = Router();
 
@@ -20,7 +21,7 @@ router.get('/', getFamilies);
 router.get('/:familyId', requireFamilyMember, getFamily);
 router.patch('/:familyId', requireFamilyAdmin, updateFamily);
 router.delete('/:familyId', requireFamilyAdmin, deleteFamily);
-router.post('/:familyId/invite', requireFamilyAdmin, inviteMember);
+router.post('/:familyId/invite', requireFamilyAdmin, inviteLimiter, inviteMember);
 router.post('/:familyId/switch', requireFamilyMember, switchFamily);
 router.delete('/:familyId/members/:userId', requireFamilyAdmin, removeMember);
 

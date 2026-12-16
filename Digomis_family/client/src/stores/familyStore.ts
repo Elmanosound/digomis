@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { shareableOrigin } from '../config/session';
 import { persist } from 'zustand/middleware';
 import type { Family } from '@digomis-family/shared';
 import api from '../config/api';
@@ -10,7 +11,12 @@ interface FamilyState {
   fetchFamilies: () => Promise<void>;
   switchFamily: (familyId: string) => Promise<void>;
   createFamily: (data: { name: string; type: string }) => Promise<void>;
-  inviteMember: (familyId: string, email: string, role: string) => Promise<{ id: string; token: string; email: string; expiresAt: string }>;
+  inviteMember: (familyId: string, email: string, role: string) => Promise<{
+    invitation: { id: string; token: string; email: string; expiresAt: string };
+    /** Envoyée aussi par e-mail (boîte configurée sur le serveur). */
+    emailSent: boolean;
+    emailError: string | null;
+  }>;
   removeMember: (familyId: string, userId: string) => Promise<void>;
   updateFamily: (familyId: string, data: { name?: string; type?: string }) => Promise<void>;
   deleteFamily: (familyId: string) => Promise<void>;
@@ -56,8 +62,8 @@ export const useFamilyStore = create<FamilyState>()(
       },
 
       inviteMember: async (familyId, email, role) => {
-        const { data } = await api.post(`/families/${familyId}/invite`, { email, role });
-        return data.invitation;
+        const { data } = await api.post(`/families/${familyId}/invite`, { email, role, origin: shareableOrigin() });
+        return data;
       },
 
       removeMember: async (familyId, userId) => {

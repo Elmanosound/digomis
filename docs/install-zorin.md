@@ -98,6 +98,28 @@ Depuis les autres appareils : `http://<ip-du-mini-pc>:4000` (portail) ou
 `:4100` (Videoclub), `:4200` (Cloud), `:4300` (Music Station) ou `:4400` (Family). L'appli de bureau peut aussi être copiée sur un
 autre PC Linux : au premier lancement, indiquez-lui l'adresse du mini PC.
 
+## Invitations Family par e-mail (facultatif)
+
+Sans réglage, *Inviter un membre* donne un lien à envoyer soi-même. Pour que l'invitation parte
+par e-mail depuis votre adresse Gmail :
+
+1. Sur [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (la validation
+   en deux étapes doit être activée sur le compte Google), créez un mot de passe d'application nommé
+   « Digomis ». Google affiche 16 lettres : c'est lui qu'il faut, pas votre mot de passe habituel.
+2. Dans `/opt/digomis/digomis.conf` (`sudo nano /opt/digomis/digomis.conf`), ajoutez ou complétez :
+   ```
+   MAIL_USER=votre.adresse@gmail.com
+   MAIL_PASSWORD=abcdefghijklmnop
+   MAIL_FROM_NAME="Famille Dupont"
+   ```
+   (le mot de passe d'application collé sans espaces ; le nom de l'expéditeur entre guillemets).
+3. `cd /opt/digomis && sudo bash scripts/update-zorin.sh`, puis vérifiez le journal :
+   `sudo journalctl -u digomis-family -n 30 | grep -i e-mail` doit afficher « E-mails d'invitation prêts ».
+
+Les e-mails partent de votre boîte : ils apparaissent dans ses « Messages envoyés ». Pour couper
+l'accès plus tard, supprimez ce mot de passe d'application chez Google. Un autre fournisseur marche
+aussi : réglez `MAIL_HOST` et `MAIL_PORT` (465 en SSL, 587 en STARTTLS).
+
 ## Hors de la maison
 
 `sudo bash scripts/remote-access.sh on` ouvre Digomis à vos appareils par Tailscale, sans toucher

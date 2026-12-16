@@ -1,4 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { mailEnabled, sendInvitation } from '../services/mail.service.js';
+import { lanHost } from '../utils/lan.js';
 import { prisma } from '../config/db.js';
 import { NotFoundError, ForbiddenError, ValidationError } from '../utils/errors.js';
 import { v4 as uuidv4 } from 'uuid';
@@ -108,7 +111,7 @@ export async function deleteFamily(req: Request, res: Response, next: NextFuncti
 
 export async function inviteMember(req: Request, res: Response, next: NextFunction) {
   try {
-    const { email, role } = req.body;
+    const { email, role, origin } = inviteSchema.parse(req.body);
     const familyId = req.params.familyId as string;
 
     const isMember = await prisma.familyMember.findFirst({
@@ -130,9 +133,49 @@ export async function inviteMember(req: Request, res: Response, next: NextFuncti
       },
     });
 
-    res.status(201).json({ invitation });
+    // E-mail depuis la boîte de la famille (si elle est configurée) ; le lien reste affiché de toute façon.
+    const [family, inviter] = await Promise.all([
+      prisma.family.findUnique({ where: { id: familyId }, select: { name: true } }),
+      prisma.user.findUnique({ where: { id: req.user!.id }, select: { firstName: true, lastName: true } }),
+    ]);
+    const mail = mailEnabled()
+      ? await sendInvitation({
+          to: email,
+          inviter: [inviter?.firstName, inviter?.lastName].filter(Boolean).join(' ') || 'Un membre de la famille',
+          family: family?.name ?? 'Family',
+          link: `${invitationOrigin(req, origin)}/invite/${token}`,
+          expiresAt,
+        })
+      : null;
+
+    res.status(201).json({ invitation, emailSent: mail?.sent ?? false, emailError: mail && !mail.sent ? mail.reason : null });
   } catch (error) {
     next(error);
+  }
+}
+
+const inviteSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Adresse e-mail invalide')),
+  role: z.enum(['member', 'admin']).default('member'),
+  /** Adresse de Family vue par l'invitant (celle du lien envoyé). */
+  origin: z.string().max(200).optional(),
+});
+
+/**
+ * Le lien de l'e-mail part de l'adresse qu'utilise l'invitant, mais seulement si
+ * c'est bien ce serveur : sinon, n'importe quel lien partirait de la boîte de la famille.
+ */
+function invitationOrigin(req: Request, origin: string | undefined): string {
+  const own = `${req.protocol}://${req.get('host')}`;
+  if (!origin) return own;
+  try {
+    const url = new URL(origin);
+    // Même nom que la requête, l'adresse de la maison, ou l'adresse Tailscale d'où vient l'appel.
+    const sameAsCaller = url.origin === req.headers.origin && url.hostname.endsWith('.ts.net');
+    const ok = /^https?:$/.test(url.protocol) && ([req.hostname, lanHost()].includes(url.hostname) || sameAsCaller);
+    return ok ? url.origin : own;
+  } catch {
+    return own;
   }
 }
 

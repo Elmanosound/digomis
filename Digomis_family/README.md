@@ -13,7 +13,9 @@ versions évoluent séparément.
   que le compte Digomis. Nom et email sont recopiés du jeton à chaque changement ; seul le
   téléphone se modifie ici. Deux comptes ne sont jamais rapprochés par leur email.
 - **Invitations** : le lien `/invite/…` passe par la connexion Digomis. L'invité doit avoir un
-  compte, créé par l'administrateur dans le portail.
+  compte, créé par l'administrateur dans le portail. Avec une boîte e-mail configurée (`MAIL_*`,
+  Gmail par défaut), l'invitation part aussi par e-mail, depuis cette adresse ; sinon on copie le
+  lien. Le lien de l'e-mail reprend l'adresse utilisée par l'invitant (maison ou Tailscale).
 - **Temps réel** : le serveur vérifie que l'auteur d'un événement (message, position, liste)
   est membre du groupe visé.
 - **Pas de photos ici** : elles vont dans [Digomis Cloud](../Digomis_cloud). Celles envoyées avant

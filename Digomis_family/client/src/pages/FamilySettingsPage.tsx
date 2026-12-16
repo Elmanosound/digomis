@@ -42,6 +42,7 @@ export function FamilySettingsPage() {
   const [inviting, setInviting] = useState(false);
   const [invitationLink, setInvitationLink] = useState<string | null>(null);
   const [invitationExpiry, setInvitationExpiry] = useState<string | null>(null);
+  const [invitationMail, setInvitationMail] = useState<{ to: string; sent: boolean; error: string | null } | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
 
   // Remove member
@@ -88,12 +89,13 @@ export function FamilySettingsPage() {
     if (!activeFamily || !email.trim()) return;
     setInviting(true);
     try {
-      const invitation = await inviteMember(activeFamily._id, email.trim(), 'member');
+      const { invitation, emailSent, emailError } = await inviteMember(activeFamily._id, email.trim(), 'member');
       const link = `${shareableOrigin()}/invite/${invitation.token}`;
       setInvitationLink(link);
       setInvitationExpiry(invitation.expiresAt);
+      setInvitationMail({ to: invitation.email, sent: emailSent, error: emailError });
       setLinkCopied(false);
-      toast.success('Lien d\'invitation cree');
+      toast.success(emailSent ? `Invitation envoyée à ${invitation.email}` : 'Lien d’invitation créé');
       setEmail('');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -320,6 +322,14 @@ export function FamilySettingsPage() {
 
           {invitationLink && (
             <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+              {invitationMail?.sent && (
+                <p className="mb-3 flex items-center gap-2 text-sm font-medium text-green-800 dark:text-green-300">
+                  <Mail className="w-4 h-4 shrink-0" /> Envoyée par e-mail à {invitationMail.to}. Vous pouvez aussi partager le lien :
+                </p>
+              )}
+              {invitationMail?.error && (
+                <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">{invitationMail.error} : envoyez ce lien vous-même.</p>
+              )}
               <div className="flex items-center gap-2 mb-2">
                 <Link className="w-4 h-4 text-green-600" />
                 <p className="text-sm font-medium text-green-800 dark:text-green-300">

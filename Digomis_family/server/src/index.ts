@@ -6,12 +6,14 @@ import { initializeSocket } from './socket/index.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { cleanupOrphanUploads } from './jobs/cleanup-uploads.js';
+import { checkMail } from './services/mail.service.js';
 
 async function start() {
   await connectDB();
 
   const httpServer = createServer(app);
   initializeSocket(httpServer);
+  void checkMail();
 
   httpServer.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Server running');

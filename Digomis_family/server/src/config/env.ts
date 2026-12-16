@@ -43,6 +43,14 @@ export const env = {
   // Secret commun avec Digomis Auth pour envoyer des notifications (vide : aucune).
   NOTIFY_SECRET: process.env.NOTIFY_SECRET || '',
 
+  // ── E-mails d'invitation (facultatif) ───────────────────────────────────────
+  // Boîte d'envoi : une adresse Gmail et son « mot de passe d'application », ou un autre SMTP.
+  MAIL_USER: process.env.MAIL_USER || '',
+  MAIL_PASSWORD: process.env.MAIL_PASSWORD || '',
+  MAIL_HOST: process.env.MAIL_HOST || 'smtp.gmail.com',
+  MAIL_PORT: int(process.env.MAIL_PORT, 465),
+  MAIL_FROM_NAME: process.env.MAIL_FROM_NAME || 'Digomis Family',
+
   // ── Google Calendar OAuth (optional) ───────────────────────────────────────
   // Leave blank to disable Google Calendar integration entirely.
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',

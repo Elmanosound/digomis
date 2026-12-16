@@ -57,6 +57,16 @@ LM_STUDIO_MODEL=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_REDIRECT_URI=
+# Invitations envoyées par e-mail depuis votre boîte (vide = lien à copier, comme avant).
+# Gmail : adresse complète, et un « mot de passe d'application » (pas votre mot de passe) :
+#   https://myaccount.google.com/apppasswords  (la validation en deux étapes doit être active)
+#   collez-le sans espaces. Autre fournisseur : réglez aussi MAIL_HOST et MAIL_PORT.
+MAIL_USER=
+MAIL_PASSWORD=
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=465
+# Nom de l'expéditeur ; entre guillemets s'il contient des espaces.
+MAIL_FROM_NAME="Digomis Family"
 
 # ── Adresses ─────────────────────────────────────────────────────────────────
 # Adresse du mini PC dans les liens d'invitation et de partage créés depuis
