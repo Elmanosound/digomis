@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { InstallHint } from '../components/InstallHint';
+import { NotificationsHint } from '../components/NotificationsCard';
 import { TopBar } from '../components/TopBar';
 
 interface AppInfo {
@@ -63,6 +64,7 @@ export function PortalPage() {
           })}
         </div>
         <InstallHint />
+        <NotificationsHint />
       </main>
     </div>
   );

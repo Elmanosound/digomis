@@ -1,12 +1,14 @@
 import app from './app.js';
 import { connectDB, disconnectDB, prisma } from './config/db.js';
 import { loadKeys } from './config/keys.js';
+import { loadPushKeys } from './services/push.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 
 async function start() {
   await connectDB();
   await loadKeys();
+  await loadPushKeys();
 
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Digomis Auth démarré');

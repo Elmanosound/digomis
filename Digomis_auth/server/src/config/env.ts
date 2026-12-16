@@ -61,5 +61,11 @@ export const env = {
     family: { url: process.env.FAMILY_URL || '', port: int(process.env.FAMILY_PORT, 4400), httpsPort: int(process.env.FAMILY_HTTPS_PORT, 8400) },
   },
 
+  // Secret partagé avec les autres applis de la machine pour envoyer des notifications
+  // (POST /internal/notify). Vide : elles ne peuvent pas en envoyer.
+  NOTIFY_SECRET: process.env.NOTIFY_SECRET || '',
+  // Contact exigé par les services de notification (Apple…). Rien de personnel par défaut.
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT || 'mailto:digomis@example.com',
+
   CLIENT_DIST_PATH: process.env.CLIENT_DIST_PATH || undefined,
 };

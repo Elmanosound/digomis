@@ -73,6 +73,23 @@ sienne peut garder une barre de navigateur.
 **Appli de bureau sur un portable :** au premier lancement, saisissez
 `digomis.<votre-réseau>.ts.net` comme adresse du mini PC. Elle marche aussi à la maison.
 
+## Notifications sur le téléphone
+
+Nouvel épisode d'une série que vous suivez, message de la famille, invitation à un événement :
+
+1. Mettez le **portail** sur l'écran d'accueil (voir plus haut) et ouvrez-le depuis son icône,
+   avec Tailscale activé. Sur iPhone, c'est obligatoire : Safari seul ne reçoit rien (iOS 16.4 ou plus).
+2. *Mon compte* → **Activer sur cet appareil**, puis acceptez la demande du téléphone.
+3. *Envoyer un essai* vérifie que tout marche. Juste en dessous, cochez ce que vous voulez recevoir
+   (réglage valable pour tous vos appareils).
+
+Chaque personne le fait sur son propre téléphone, avec son compte. Toucher une notification ouvre
+l'appli concernée. Se déconnecter depuis le portail arrête les notifications sur cet appareil.
+
+Les nouveaux épisodes sont signalés à ceux qui ont la série dans *Ma liste* ou l'ont commencée, à la
+fin du scan (toutes les 6 heures par défaut, ou un scan lancé à la main). Les vidéos copiées depuis
+plus d'un mois ne sont pas des nouveautés.
+
 ## Écouter sa musique sans réseau
 
 Music peut garder des albums, des playlists ou vos favoris sur le téléphone (avion, métro, forfait

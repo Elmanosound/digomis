@@ -5,6 +5,7 @@ import { verifyDigomisToken } from '../utils/digomis-token.js';
 import { ensureProfile } from '../services/profile.service.js';
 import { prisma } from '../config/db.js';
 import { logger } from '../config/logger.js';
+import { announceMessage, setViewing } from '../services/notify.service.js';
 
 export function initializeSocket(httpServer: HttpServer) {
   const io = new Server(httpServer, {
@@ -77,7 +78,14 @@ export function initializeSocket(httpServer: HttpServer) {
         },
       });
       io.to(familyId).emit('chat:message', { message });
+      void announceMessage(message);
     }));
+
+    // Discussion ouverte à l'écran (ou plus) : pas de notification pour ses messages.
+    socket.on('chat:viewing', (data) => {
+      if (!data?.viewing) return setViewing(socket.id, user.id, null);
+      inFamily(data.familyId, (familyId) => setViewing(socket.id, user.id, familyId));
+    });
 
     // Chat: typing
     socket.on('chat:typing', (data) => inFamily(data?.familyId, (familyId) => {
@@ -126,6 +134,7 @@ export function initializeSocket(httpServer: HttpServer) {
     }));
 
     socket.on('disconnect', () => {
+      setViewing(socket.id, user.id, null);
       logger.info({ userId: user.id }, `User disconnected: ${user.firstName}`);
     });
   });

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/db.js';
 import { NotFoundError } from '../utils/errors.js';
+import { announceMessage } from '../services/notify.service.js';
 
 const senderSelect = { id: true, firstName: true, lastName: true, avatarUrl: true };
 
@@ -46,6 +47,7 @@ export async function sendMessage(req: Request, res: Response, next: NextFunctio
       include: { sender: { select: senderSelect } },
     });
     res.status(201).json({ message });
+    void announceMessage(message);
   } catch (error) {
     next(error);
   }

@@ -61,6 +61,22 @@ export function ChatPage() {
     };
   }, [user]);
 
+  // Discussion à l'écran : le serveur ne m'envoie pas de notification pour ses messages.
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket || !activeFamily) return;
+    const familyId = activeFamily._id;
+    const report = () => socket.emit('chat:viewing', { familyId, viewing: document.visibilityState === 'visible' });
+    report();
+    socket.on('connect', report);
+    document.addEventListener('visibilitychange', report);
+    return () => {
+      socket.off('connect', report);
+      document.removeEventListener('visibilitychange', report);
+      socket.emit('chat:viewing', { familyId, viewing: false });
+    };
+  }, [activeFamily]);
+
   const sendMessage = () => {
     if (!text.trim() || !activeFamily) return;
     const socket = getSocket();

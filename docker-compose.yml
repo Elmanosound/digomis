@@ -43,6 +43,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      NOTIFY_SECRET: ${NOTIFY_SECRET:-}
       DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_auth
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       REGISTRATION: ${REGISTRATION:-first-user}
@@ -70,6 +71,7 @@ services:
       TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
       TMDB_LANGUAGE: ${TMDB_LANGUAGE:-fr-FR}
       STREAM_SECRET: ${STREAM_SECRET:-}
+      NOTIFY_SECRET: ${NOTIFY_SECRET:-}
       SCAN_INTERVAL_HOURS: ${SCAN_INTERVAL_HOURS:-6}
       TRANSCODE_MAX_HEIGHT: ${TRANSCODE_MAX_HEIGHT:-1080}
     # Conversion accélérée par la puce graphique (Intel/AMD) : décommentez.
@@ -140,6 +142,7 @@ services:
       auth:
         condition: service_started
     environment:
+      NOTIFY_SECRET: ${NOTIFY_SECRET:-}
       DATABASE_URL: postgresql://digomis:${POSTGRES_PASSWORD}@postgres:5432/digomis_family
       AUTH_INTERNAL_URL: http://auth:4000
       # Adresse du mini PC à mettre dans les liens d'invitation (ex. 192.168.1.50)

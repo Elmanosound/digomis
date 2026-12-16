@@ -17,7 +17,7 @@ const sharp = createRequire(path.join(root, 'Digomis_cloud/server/package.json')
 const dark = { background: '#09090b', text: '#fafafa', muted: '#a1a1aa' };
 const light = { background: '#f9fafb', text: '#111827', muted: '#4b5563' };
 const apps = [
-  { dir: 'Digomis_auth', name: 'Digomis', short: 'Digomis', description: 'Portail des applis de la maison', ...dark },
+  { dir: 'Digomis_auth', name: 'Digomis', short: 'Digomis', description: 'Portail des applis de la maison', ...dark, push: true },
   { dir: 'Digomis_videoclub', name: 'Digomis Videoclub', short: 'Videoclub', description: 'Films et séries de la maison', ...dark },
   { dir: 'Digomis_music_station', name: 'Digomis Music Station', short: 'Music', description: 'La musique de la maison', ...dark, worker: musicWorker },
   { dir: 'Digomis_cloud', name: 'Digomis Cloud', short: 'Cloud', description: 'Fichiers personnels et partagés', ...dark },
@@ -148,6 +148,38 @@ self.addEventListener('fetch', (e) => {
 `;
 }
 
+// Portail : reçoit les notifications de toutes les applis (Digomis_auth/server/src/services/push.ts).
+const pushHandlers = `
+self.addEventListener('push', (e) => {
+  let n = {};
+  try {
+    n = e.data ? e.data.json() : {};
+  } catch {}
+  e.waitUntil(
+    self.registration.showNotification(n.title || 'Digomis', {
+      body: n.body || '',
+      tag: n.tag,
+      renotify: Boolean(n.tag),
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { url: n.url || '/' },
+    }),
+  );
+});
+
+// Toucher la notification : l'appli concernée, déjà ouverte si possible.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data && e.notification.data.url ? e.notification.data.url : '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url === url && 'focus' in c);
+      return open ? open.focus() : self.clients.openWindow(url);
+    }),
+  );
+});
+`;
+
 for (const app of apps) {
   const out = path.join(root, app.dir, 'client/public');
   const svg = await fs.readFile(path.join(out, 'favicon.svg'), 'utf8');
@@ -181,6 +213,6 @@ for (const app of apps) {
   await fs.writeFile(path.join(out, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
   const offline = offlinePage(app, svg);
   await fs.writeFile(path.join(out, 'offline.html'), offline);
-  await fs.writeFile(path.join(out, 'sw.js'), (app.worker ?? serviceWorker)(createHash('sha256').update(offline).digest('hex').slice(0, 8)));
+  await fs.writeFile(path.join(out, 'sw.js'), (app.worker ?? serviceWorker)(createHash('sha256').update(offline).digest('hex').slice(0, 8)) + (app.push ? pushHandlers : ''));
   console.log(`${app.dir} : prêt`);
 }

@@ -11,6 +11,7 @@ import { isVideoFile, parseEpisode, parseMovie, parseTitle, sortTitle } from '..
 import { isGone, walk, type FoundFile, type WalkResult } from '../utils/walk.js';
 import { ScanQueue, ScanStopped } from './scan-queue.js';
 import { isExcluded, loadExcluded } from './exclusions.js';
+import { announce, isRecent } from './notify.js';
 import { matchMovie, matchSeries, refreshEpisodes } from './metadata.js';
 import type { Library } from '../generated/prisma/client.js';
 
@@ -171,7 +172,8 @@ function fileAdder(lib: Library, known: Map<string, Known>) {
   };
 }
 
-async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable']) {
+/** `fresh` reçoit les fichiers ajoutés au catalogue qui sont vraiment nouveaux. */
+async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResult['unreadable'], fresh: string[]) {
   const known = await knownFiles();
   // Un fichier retiré à la main reste noté même si son dossier est exclu depuis.
   const mine = [...known].filter(([file, k]) => k.libraryId === lib.id && !(k.table === 'ignored' && isExcluded(lib.id, file)));
@@ -210,7 +212,10 @@ async function scanFiles(lib: Library, files: FoundFile[], unreadable: WalkResul
     }
     if (added === 'unsorted') {
       addError(`À classer à la main, série ou épisode introuvable dans le nom : ${path.relative(lib.path, file.path)}`);
-    } else status.added++;
+    } else {
+      status.added++;
+      if (isRecent(file.mtime)) fresh.push(file.path);
+    }
   }
 
   const onDisk = new Set(files.map((f) => f.path));
@@ -312,11 +317,17 @@ async function scanOne(lib: Library, retryUnmatched: boolean) {
 
   const { files: found, unreadable } = await findFiles(lib, isVideoFile);
   const files = found.filter((f) => !isSample(f));
-  await scanFiles(lib, files, unreadable);
-
-  await fetchMetadata(lib, retryUnmatched);
-  await fillNewEpisodes(lib);
-  await prisma.library.update({ where: { id: lib.id }, data: { lastScanAt: new Date() } });
+  const fresh: string[] = [];
+  try {
+    await scanFiles(lib, files, unreadable, fresh);
+    await fetchMetadata(lib, retryUnmatched);
+    await fillNewEpisodes(lib);
+    await prisma.library.update({ where: { id: lib.id }, data: { lastScanAt: new Date() } });
+  } finally {
+    // Après les fiches TMDB, pour avoir les vrais titres. Jamais au tout premier scan :
+    // tout y est nouveau.
+    if (lib.lastScanAt) await announce(fresh).catch((err) => logger.warn({ err }, 'Notifications du scan impossibles'));
+  }
 }
 
 interface ScanJob {

@@ -40,6 +40,9 @@ export const env = {
   // (appli de bureau). Vide = première adresse IPv4 du réseau local.
   PUBLIC_HOST: process.env.PUBLIC_HOST || '',
 
+  // Secret commun avec Digomis Auth pour envoyer des notifications (vide : aucune).
+  NOTIFY_SECRET: process.env.NOTIFY_SECRET || '',
+
   // ── Google Calendar OAuth (optional) ───────────────────────────────────────
   // Leave blank to disable Google Calendar integration entirely.
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',

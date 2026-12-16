@@ -151,13 +151,16 @@ write_env_files() {
   local music_env="$INSTALL_DIR/Digomis_music_station/server/.env"
   local cloud_env="$INSTALL_DIR/Digomis_cloud/server/.env"
   local family_env="$INSTALL_DIR/Digomis_family/server/.env"
-  local stream_secret music_secret cloud_secret
+  local stream_secret music_secret cloud_secret notify_secret
   stream_secret="$(env_get "$vc_env" STREAM_SECRET)"
   [[ -n "$stream_secret" ]] || stream_secret="$(openssl rand -hex 32)"
   music_secret="$(env_get "$music_env" STREAM_SECRET)"
   [[ -n "$music_secret" ]] || music_secret="$(openssl rand -hex 32)"
   cloud_secret="$(env_get "$cloud_env" FILE_SECRET)"
   [[ -n "$cloud_secret" ]] || cloud_secret="$(openssl rand -hex 32)"
+  # Partagé par l'auth, le Videoclub et Family pour envoyer des notifications.
+  notify_secret="$(env_get "$auth_env" NOTIFY_SECRET)"
+  [[ -n "$notify_secret" ]] || notify_secret="$(openssl rand -hex 32)"
   mkdir -p "$CLOUD_STORAGE_DIR"
   chown "$APP_USER:$APP_USER" "$CLOUD_STORAGE_DIR"
 
@@ -170,6 +173,7 @@ REGISTRATION=${REGISTRATION}
 KEYS_DIR=${INSTALL_DIR}/Digomis_auth/server/data/keys
 APPS_ENABLED=videoclub,music,cloud,family
 COOKIE_SECURE=false
+NOTIFY_SECRET=${notify_secret}
 EOF
 
   cat > "$vc_env" <<EOF
@@ -185,6 +189,7 @@ MEDIA_ROOTS=${MEDIA_ROOTS}
 SCAN_INTERVAL_HOURS=${SCAN_INTERVAL_HOURS}
 DATA_DIR=${INSTALL_DIR}/Digomis_videoclub/server/data
 STREAM_SECRET=${stream_secret}
+NOTIFY_SECRET=${notify_secret}
 FFMPEG_PATH=/usr/bin/ffmpeg
 FFPROBE_PATH=/usr/bin/ffprobe
 TRANSCODE_HWACCEL=${TRANSCODE_HWACCEL}
@@ -229,6 +234,7 @@ DATABASE_URL=postgresql://digomis:${DB_PASSWORD}@localhost:5432/digomis_family
 AUTH_PORT=4000
 AUTH_INTERNAL_URL=http://localhost:4000
 PUBLIC_HOST=${PUBLIC_HOST:-}
+NOTIFY_SECRET=${notify_secret}
 LM_STUDIO_URL=${LM_STUDIO_URL:-}
 LM_STUDIO_MODEL=${LM_STUDIO_MODEL:-}
 GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}

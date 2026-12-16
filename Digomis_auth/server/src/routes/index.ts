@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import * as auth from '../controllers/auth.controller.js';
 import * as users from '../controllers/users.controller.js';
+import notificationRoutes from './notifications.routes.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { env } from '../config/env.js';
 import { sameHostUrl } from '../utils/origins.js';
@@ -47,5 +48,8 @@ router.get('/users', requireAuth, requireAdmin, users.listUsers);
 router.post('/users', requireAuth, requireAdmin, users.createUser);
 router.patch('/users/:id', requireAuth, requireAdmin, users.updateUser);
 router.delete('/users/:id', requireAuth, requireAdmin, users.deleteUser);
+
+// ── Notifications ───────────────────────────────────────────
+router.use(notificationRoutes);
 
 export default router;

@@ -66,6 +66,8 @@ export const env = {
   // aléatoire est généré à chaque démarrage (les lectures en cours devront
   // simplement être relancées après un redémarrage).
   STREAM_SECRET: process.env.STREAM_SECRET || '',
+  // Secret commun avec Digomis Auth pour envoyer des notifications (vide : aucune).
+  NOTIFY_SECRET: process.env.NOTIFY_SECRET || '',
 
   CLIENT_DIST_PATH: process.env.CLIENT_DIST_PATH || undefined,
 

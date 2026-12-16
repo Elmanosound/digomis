@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authApi, setAccessToken, type AuthResponse, type User } from './api';
+import { disablePush } from './push';
 
 interface AuthContextValue {
   user: User | null;
@@ -41,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Un appareil partagé ne doit plus recevoir les notifications de ce compte.
+    await disablePush().catch(() => {});
     await authApi.logout().catch(() => {});
     setAccessToken(null);
     setUser(null);

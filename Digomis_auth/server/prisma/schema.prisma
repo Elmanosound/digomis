@@ -21,7 +21,10 @@ model User {
   role         String    @default("member")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  // Notifications voulues (services/push.ts, TOPICS) ; absent = réglage par défaut.
+  notifyPrefs  Json?
   sessions     Session[]
+  pushSubscriptions PushSubscription[]
 }
 
 // Une session par appareil / navigateur. Le jeton brut vit dans un cookie
@@ -35,6 +38,23 @@ model Session {
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   lastUsedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Un téléphone (ou navigateur) qui reçoit les notifications de ce compte.
+model PushSubscription {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  // Adresse du portail au moment de l'abonnement : les liens des notifications en partent.
+  origin     String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSentAt DateTime?
 
   @@index([userId])
 }

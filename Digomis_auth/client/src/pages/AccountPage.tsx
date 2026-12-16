@@ -3,6 +3,7 @@ import { ROLE_LABELS, api } from '../api';
 import { useAuth } from '../auth';
 import { TopBar } from '../components/TopBar';
 import { ErrorBox } from '../components/AuthLayout';
+import { NotificationsCard } from '../components/NotificationsCard';
 
 export function AccountPage() {
   const { user } = useAuth();
@@ -34,6 +35,7 @@ export function AccountPage() {
           <p className="font-medium">{user?.firstName} {user?.lastName}</p>
           <p className="break-words text-sm text-zinc-400">{user?.email} · {user && ROLE_LABELS[user.role]}</p>
         </div>
+        <NotificationsCard />
         <form onSubmit={onSubmit} className="card mt-4 space-y-4 p-5 sm:p-6">
           <h2 className="font-semibold">Changer de mot de passe</h2>
           <ErrorBox message={error} />

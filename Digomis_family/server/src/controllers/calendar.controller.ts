@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { announceEvent } from '../services/notify.service.js';
 import { prisma } from '../config/db.js';
 import { NotFoundError } from '../utils/errors.js';
 import {
@@ -247,6 +248,7 @@ export async function createEvent(req: Request, res: Response, next: NextFunctio
         source: 'family',
       },
     });
+    if (Array.isArray(assignedTo)) void announceEvent(event, assignedTo.filter((id): id is string => typeof id === 'string'));
   } catch (error) {
     next(error);
   }
