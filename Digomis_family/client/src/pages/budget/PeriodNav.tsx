@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, addMonths, subMonths, startOfMonth } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 /** Month navigator shared by the expenses and incomes tabs. */
 export function PeriodNav({ period, setPeriod }: {
@@ -17,7 +18,7 @@ export function PeriodNav({ period, setPeriod }: {
       </button>
       <div className="flex items-center gap-2">
         <span className="font-semibold text-sm capitalize">
-          {format(period, 'MMMM yyyy')}
+          {format(period, 'MMMM yyyy', { locale: fr })}
         </span>
         {format(period, 'yyyy-MM') !== format(new Date(), 'yyyy-MM') && (
           <button
